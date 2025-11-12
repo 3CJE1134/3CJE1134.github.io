@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 講義クイズ一覧</title>
+    <style>
+        :root {
+            --primary-bg: #f0f2f5;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --accent-color: #007bff;
+            --accent-color-hover: #0056b3;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 40px;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 20px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .header h1 {
+            color: var(--accent-color);
+            margin: 0;
+            font-size: 2.2em;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 1.1em;
+            margin-top: 5px;
+        }
+
+        #quiz-list-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 25px;
+            width: 100%;
+            max-width: 900px;
+        }
+
+        .quiz-card {
+            background-color: var(--card-bg);
+            border-radius: 10px;
+            box-shadow: 0 4px 8px var(--shadow-color);
+            text-decoration: none;
+            color: inherit;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease-in-out, box-shadow 0.2s ease-in-out;
+        }
+
+        .quiz-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 16px rgba(0, 0, 0, 0.15);
+        }
+
+        .card-content {
+            padding: 25px;
+            flex-grow: 1;
+        }
+
+        .card-content h2 {
+            margin-top: 0;
+            margin-bottom: 15px;
+            color: var(--accent-color);
+            font-size: 1.5em;
+        }
+
+        .card-content p {
+            margin: 0;
+            font-size: 1em;
+            line-height: 1.6;
+            color: #555;
+        }
+
+        .card-footer {
+            background-color: var(--accent-color);
+            color: white;
+            text-align: center;
+            padding: 15px;
+            font-weight: bold;
+            font-size: 1.1em;
+            transition: background-color 0.2s;
+        }
+
+        .quiz-card:hover .card-footer {
+            background-color: var(--accent-color-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <header class="header">
+        <h1>モバイルアプリケーション開発 講義クイズ一覧</h1>
+        <p>各講義の復習にご利用ください。</p>
+    </header>
+
+    <main id="quiz-list-container">
+        <!-- ここにJavaScriptでクイズへのリンクが生成されます -->
+    </main>
+
+    <script>
+        // === テンプレートデータ ===
+        // 新しいクイズを追加する場合は、この配列に新しいオブジェクトを追加するだけです。
+        const quizList = [
+            {
+                file: 'map01.html',
+                title: '第1回 講義クイズ',
+                description: 'モバイルアプリ開発の概要と、ネイティブアプリ、Webアプリ、ハイブリッドアプリの比較について学びます。'
+            },
+            {
+                file: 'map02.html',
+                title: '第2回 講義クイズ',
+                description: 'Webページの骨格を作るHTMLと、見た目を装飾するCSSの基礎的なタグやプロパティについて学びます。'
+            },
+            {
+                file: 'map03.html',
+                title: '第3回 講義クイズ',
+                description: 'JavaScriptの基本文法、変数、Dateオブジェクト、if文による条件分岐、関数の使い方を学びます。'
+            },
+            {
+                file: 'map04.html',
+                title: '第4回 講義クイズ',
+                description: 'ユーザー操作に応じた動作を実現する「イベント」と、ページ要素を操作する「DOM」について学びます。'
+            },
+            {
+                file: 'map05.html',
+                title: '第5回 講義クイズ',
+                description: 'フォーム、演算子、配列、for文による繰り返し処理など、より実践的なプログラミング技法を学びます。'
+            },
+            {
+                file: 'map06.html',
+                title: '第6回 講義クイズ',
+                description: 'GPS、カメラ、加速度センサーなど、スマートフォンのハードウェア機能にWeb API経由でアクセスする方法を学びます。'
+            }
+            // 例: 第7回のクイズを追加する場合
+            // ,{
+            //     file: 'map07.html',
+            //     title: '第7回 講義クイズ',
+            //     description: 'ここに第7回の内容の説明を記述します。'
+            // }
+        ];
+
+        // === リンクボタンを動的に生成する処理 ===
+        document.addEventListener('DOMContentLoaded', () => {
+            const container = document.getElementById('quiz-list-container');
+
+            quizList.forEach(quiz => {
+                // aタグ（カード全体）を作成
+                const cardLink = document.createElement('a');
+                cardLink.href = quiz.file;
+                cardLink.className = 'quiz-card';
+
+                // カードの内容部分を作成
+                const contentDiv = document.createElement('div');
+                contentDiv.className = 'card-content';
+                
+                const title = document.createElement('h2');
+                title.textContent = quiz.title;
+
+                const description = document.createElement('p');
+                description.textContent = quiz.description;
+
+                contentDiv.appendChild(title);
+                contentDiv.appendChild(description);
+
+                // カードのフッター部分を作成
+                const footerDiv = document.createElement('div');
+                footerDiv.className = 'card-footer';
+                footerDiv.textContent = 'クイズを開始 →';
+                
+                // カードに内容とフッターを追加
+                cardLink.appendChild(contentDiv);
+                cardLink.appendChild(footerDiv);
+
+                // コンテナにカードを追加
+                container.appendChild(cardLink);
+            });
+        });
+    </script>
+</body>
+</html>

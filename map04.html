@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 第4週 クイズ</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f9;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --accent-color: #007bff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #score-board {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: 1px solid var(--border-color);
+        }
+
+        #score-board h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--accent-color);
+        }
+
+        #score-board p {
+            margin: 5px 0 0;
+            font-size: 1em;
+        }
+
+        .quiz-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+
+        .quiz-item .question-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .quiz-item .question-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .quiz-item code {
+            background-color: #e9ecef;
+            padding: 0.2em 0.4em;
+            margin: 0;
+            font-size: 85%;
+            border-radius: 3px;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option:hover:not(:disabled) {
+            background-color: #f8f9fa;
+            border-color: #c8ced3;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+        }
+
+        .quiz-item.answered .option {
+            pointer-events: none;
+        }
+        
+        .option.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header id="score-board">
+            <h2>スコア</h2>
+            <p>正答数: <span id="correct-count">0</span> / <span id="total-count">50</span> | 正答率: <span id="accuracy">0.0</span>%</p>
+        </header>
+
+        <main id="quiz-container">
+            <!-- クイズはここにJavaScriptで生成されます -->
+        </main>
+    </div>
+
+    <script>
+        const quizData = [
+            // イベント (17問)
+            {
+                question: "アプリ上で起きた「ボタンのクリック」や「画面のスワイプ」といった出来事の総称は何ですか？",
+                options: ["イベント", "DOM", "メソッド", "プロパティ"],
+                answer: "イベント"
+            },
+            {
+                question: "イベントが発生した時に、特定の動作（処理）を実現するためには、何を呼び出すのが一般的ですか？",
+                options: ["特定の関数", "特定の変数", "特定のCSSクラス", "特定のHTMLタグ"],
+                answer: "特定の関数"
+            },
+            {
+                question: "HTMLのbutton要素がクリックされた時に発生するイベント名は何ですか？",
+                options: ["<code>click</code>", "<code>load</code>", "<code>push</code>", "<code>press</code>"],
+                answer: "<code>click</code>"
+            },
+            {
+                question: "<code>&lt;button onclick=&quot;sayHello()&quot;&gt;</code>という記述の意味として正しいものはどれですか？",
+                options: ["ボタンがクリックされたら、sayHello関数を実行する", "ボタンが読み込まれたら、sayHello関数を実行する", "ボタンにsayHelloというテキストを表示する", "sayHelloという名前のボタンを作成する"],
+                answer: "ボタンがクリックされたら、sayHello関数を実行する"
+            },
+            {
+                question: "Webページが最初に表示（読み込み完了）されたタイミングで発生するイベント名は何ですか？",
+                options: ["<code>load</code>", "<code>start</code>", "<code>init</code>", "<code>open</code>"],
+                answer: "<code>load</code>"
+            },
+            {
+                question: "<code>&lt;body onload=&quot;initApp()&quot;&gt;</code>という記述は、いつ<code>initApp()</code>関数を実行しますか？",
+                options: ["body要素を含むページの読み込みが完了した時", "body要素がクリックされた時", "body要素が画面から消えた時", "1秒ごと"],
+                answer: "body要素を含むページの読み込みが完了した時"
+            },
+            {
+                question: "モバイル端末の画面に指が「触れた」瞬間に発生するイベント名は何ですか？",
+                options: ["<code>touchstart</code>", "<code>touchdown</code>", "<code>touchbegin</code>", "<code>click</code>"],
+                answer: "<code>touchstart</code>"
+            },
+            {
+                question: "モバイル端末の画面から指が「離れた」瞬間に発生するイベント名は何ですか？",
+                options: ["<code>touchend</code>", "<code>touchup</code>", "<code>touchfinish</code>", "<code>release</code>"],
+                answer: "<code>touchend</code>"
+            },
+            {
+                question: "モバイル端末の画面に指を触れたまま「動かしている間」、繰り返し発生するイベント名は何ですか？",
+                options: ["<code>touchmove</code>", "<code>touchdrag</code>", "<code>touchslide</code>", "<code>touching</code>"],
+                answer: "<code>touchmove</code>"
+            },
+            {
+                question: "HTML要素にイベントを関連付けるために記述する<code>onclick</code>や<code>onload</code>のようなものを何と呼びますか？",
+                options: ["イベントハンドラ属性", "イベントリスナー", "イベントプロパティ", "イベントタグ"],
+                answer: "イベントハンドラ属性"
+            },
+            {
+                question: "JavaScriptコード内で、HTML要素にイベント処理を追加する現代的な方法は何ですか？",
+                options: ["<code>addEventListener()</code>", "<code>attachEvent()</code>", "<code>setEvent()</code>", "<code>onEvent()</code>"],
+                answer: "<code>addEventListener()</code>"
+            },
+            {
+                question: "<code>element.addEventListener('click', myFunction);</code>というコードの第一引数 `'click'` は何を意味しますか？",
+                options: ["イベントの種類", "実行する関数名", "対象の要素", "イベントの優先度"],
+                answer: "イベントの種類"
+            },
+            {
+                question: "<code>element.addEventListener('click', myFunction);</code>というコードの第二引数 `myFunction` は何を意味しますか？",
+                options: ["イベント発生時に実行される関数（コールバック関数）", "イベントの名称", "イベントを削除する命令", "イベントのオプション"],
+                answer: "イベント発生時に実行される関数（コールバック関数）"
+            },
+            {
+                question: "経過時間当てアプリで「スタート」ボタンを押すという操作は、何を引き起こしますか？",
+                options: ["clickイベント", "loadイベント", "submitイベント", "errorイベント"],
+                answer: "clickイベント"
+            },
+            {
+                question: "ある要素に対して、複数の異なるイベント（例：マウスが乗った時と離れた時）を設定することは可能ですか？",
+                options: ["はい、可能です", "いいえ、不可能です", "mouseoverイベントのみ可能です", "clickイベントのみ可能です"],
+                answer: "はい、可能です"
+            },
+            {
+                question: "<code>touchstart</code> イベントは、PCのブラウザでマウスを使って確認できますか？",
+                options: ["いいえ、通常は確認できません（開発者ツールでのシミュレーションは除く）", "はい、マウスの左クリックで確認できます", "はい、マウスの右クリックで確認できます", "はい、マウスホイールの回転で確認できます"],
+                answer: "いいえ、通常は確認できません（開発者ツールでのシミュレーションは除く）"
+            },
+            {
+                question: "イベントハンドラに指定する関数名の後ろに <code>()</code> を付ける（例: <code>onclick=&quot;myFunc()&quot;</code>）のはなぜですか？",
+                options: ["関数を実行（呼び出し）するため", "関数を定義するため", "関数の引数を指定するため", "それがHTMLのルールだから"],
+                answer: "関数を実行（呼び出し）するため"
+            },
+            // DOM (Document Object Model) (33問)
+            {
+                question: "「DOM」とは何の略称ですか？",
+                options: ["Document Object Model", "Data Object Model", "Direct Operation Module", "Document Order Marker"],
+                answer: "Document Object Model"
+            },
+            {
+                question: "DOMの主な役割として最も適切なものはどれですか？",
+                options: ["HTML文書をオブジェクトの階層構造として表現し、プログラムから操作可能にする仕組み", "Webサーバーと通信するためのプロトコル", "Webページの見た目を定義するスタイルシート", "プログラムの実行速度を向上させる技術"],
+                answer: "HTML文書をオブジェクトの階層構造として表現し、プログラムから操作可能にする仕組み"
+            },
+            {
+                question: "ブラウザがHTML文書を読み込んでメモリ内に構築する、木の枝のような階層構造のことを何と呼びますか？",
+                options: ["DOMツリー", "HTMLツリー", "ノードマップ", "エレメントリスト"],
+                answer: "DOMツリー"
+            },
+            {
+                question: "DOMはいつ利用可能になりますか？",
+                options: ["ブラウザがHTML内のすべてのタグを読み込み、DOMツリーの構築が終わった後", "HTMLファイルのダウンロードが始まった直後", "CSSファイルの読み込みが完了した時", "ユーザーがページをクリックした時"],
+                answer: "ブラウザがHTML内のすべてのタグを読み込み、DOMツリーの構築が終わった後"
+            },
+            {
+                question: "DOMを操作することで、何が実現できますか？",
+                options: ["Webページの内容を動的に追加、変更、削除できる", "WebサーバーのOSを再起動できる", "ユーザーのPCのファイルシステムにアクセスできる", "CSSを無効化できる"],
+                answer: "Webページの内容を動的に追加、変更、削除できる"
+            },
+            {
+                question: "DOMにおいて、<code>&lt;p&gt;</code>や<code>&lt;div&gt;</code>のようなHTMLタグ全体を指す用語は何ですか？",
+                options: ["Element (要素)", "Attribute (属性)", "Node (ノード)", "Text (テキスト)"],
+                answer: "Element (要素)"
+            },
+            {
+                question: "DOMにおいて、<code>id=&quot;title&quot;</code>や<code>src=&quot;image.png&quot;</code>のような、要素に設定された情報を何と呼びますか？",
+                options: ["Attribute (属性)", "Property (プロパティ)", "Value (値)", "Option (オプション)"],
+                answer: "Attribute (属性)"
+            },
+            {
+                question: "DOMツリーを構成する一つ一つの要素（ElementやTextなど）の総称は何ですか？",
+                options: ["Node (ノード)", "Component (コンポーネント)", "Unit (ユニット)", "Item (アイテム)"],
+                answer: "Node (ノード)"
+            },
+            {
+                question: "JavaScriptを使って、HTML文書の中から特定のID属性を持つ要素を取得するための命令（メソッド）は何ですか？",
+                options: ["<code>document.getElementById()</code>", "<code>document.getElementByClass()</code>", "<code>document.querySelector()</code>", "<code>document.find()</code>"],
+                answer: "<code>document.getElementById()</code>"
+            },
+            {
+                question: "<code>document.getElementById(&quot;main&quot;)</code> というコードを実行すると、何が返されますか？",
+                options: ["idが &quot;main&quot; のHTML要素（オブジェクト）", "idが &quot;main&quot; のテキスト内容", "true または false", "HTML文書全体"],
+                answer: "idが &quot;main&quot; のHTML要素（オブジェクト）"
+            },
+            {
+                question: "取得したHTML要素の内部のHTMLコンテンツ（テキストや子要素など）を書き換えるためのプロパティは何ですか？",
+                options: ["<code>innerHTML</code>", "<code>textContent</code>", "<code>value</code>", "<code>outerHTML</code>"],
+                answer: "<code>innerHTML</code>"
+            },
+            {
+                question: "<code>let elem = document.getElementById('msg'); elem.innerHTML = 'こんにちは';</code> このコードの実行結果として正しいものはどれですか？",
+                options: ["idが'msg'の要素の中身が「こんにちは」に書き換わる", "idが'msg'の要素自体が削除される", "コンソールに「こんにちは」と表示される", "アラートで「こんにちは」と表示される"],
+                answer: "idが'msg'の要素の中身が「こんにちは」に書き換わる"
+            },
+            {
+                question: "JavaScriptで画像の表示を切り替えるには、<code>&lt;img&gt;</code>要素のどの属性を操作しますか？",
+                options: ["<code>src</code>", "<code>href</code>", "<code>alt</code>", "<code>source</code>"],
+                answer: "<code>src</code>"
+            },
+            {
+                question: "<code>document.getElementById('icon').src = 'new_image.png';</code> というコードは何をしますか？",
+                options: ["idが'icon'の画像要素の表示画像を'new_image.png'に変更する", "idが'icon'の要素に'new_image.png'というテキストを設定する", "新しい画像ファイルをサーバーにアップロードする", "idが'icon'の要素を複製する"],
+                answer: "idが'icon'の画像要素の表示画像を'new_image.png'に変更する"
+            },
+            {
+                question: "JavaScriptを使ってHTML要素のスタイル（CSS）を直接変更する場合、どのプロパティにアクセスしますか？",
+                options: ["<code>style</code>", "<code>css</code>", "<code>class</code>", "<code>stylesheet</code>"],
+                answer: "<code>style</code>"
+            },
+            {
+                question: "要素の背景色を青に変更するJavaScriptのコードとして正しいものはどれですか？",
+                options: ["<code>element.style.backgroundColor = 'blue';</code>", "<code>element.style.background-color = 'blue';</code>", "<code>element.style('background-color', 'blue');</code>", "<code>element.css.backgroundColor = 'blue';</code>"],
+                answer: "<code>element.style.backgroundColor = 'blue';</code>"
+            },
+            {
+                question: "CSSプロパティ名にハイフン（例: <code>background-color</code>）が含まれる場合、JavaScriptの<code>style</code>プロパティではどのように記述しますか？",
+                options: ["ハイフンを除き、次の文字を大文字にする（キャメルケース）", "ハイフンをアンダースコアに置き換える", "ハイフンをそのまま使用する", "クォーテーションで囲む"],
+                answer: "ハイフンを除き、次の文字を大文字にする（キャメルケース）"
+            },
+            {
+                question: "CSSの<code>id</code>セレクタ（例: <code>#message</code>）と、JavaScriptの<code>getElementById()</code>メソッドは、何を使って要素を特定していますか？",
+                options: ["HTMLのid属性", "HTMLのclass属性", "HTMLのタグ名", "HTMLのname属性"],
+                answer: "HTMLのid属性"
+            },
+            {
+                question: "HTMLのブロック要素で、内容の区分け（Division）に使われる、それ自体に意味を持たないタグは何ですか？",
+                options: ["<code>&lt;div&gt;</code>", "<code>&lt;span&gt;</code>", "<code>&lt;p&gt;</code>", "<code>&lt;section&gt;</code>"],
+                answer: "<code>&lt;div&gt;</code>"
+            },
+            {
+                question: "経過時間当てアプリで、計算結果の秒数や「ぴったりです」のようなメッセージを表示する領域として適切なHTML要素はどれですか？",
+                options: ["<code>&lt;div&gt;</code>や<code>&lt;p&gt;</code>", "<code>&lt;input&gt;</code>", "<code>&lt;button&gt;</code>", "<code>&lt;script&gt;</code>"],
+                answer: "<code>&lt;div&gt;</code>や<code>&lt;p&gt;</code>"
+            },
+            {
+                question: "DOM操作は、Webページのどの部分に変更を加えることですか？",
+                options: ["メモリ上にあるDOMツリー", "サーバー上のHTMLファイルそのもの", "ユーザーのブラウザの設定", "CSSファイルそのもの"],
+                answer: "メモリ上にあるDOMツリー"
+            },
+            {
+                question: "<code>document.body.style.backgroundColor = 'black';</code> というコードは何をしますか？",
+                options: ["ページの背景色を黒にする", "ページの文字色を黒にする", "bodyというIDを持つ要素の背景色を黒にする", "エラーになる"],
+                answer: "ページの背景色を黒にする"
+            },
+            {
+                question: "<code>innerHTML</code>プロパティにHTMLタグを含む文字列（例: <code>'&lt;h1&gt;Hello&lt;/h1&gt;'</code>）を代入するとどうなりますか？",
+                options: ["HTMLタグとして解釈され、表示に反映される", "文字列としてそのまま表示される", "タグの部分だけが無視される", "エラーが発生する"],
+                answer: "HTMLタグとして解釈され、表示に反映される"
+            },
+            {
+                question: "<code>document.getElementById()</code>で指定したIDを持つ要素がページ内に存在しない場合、何が返されますか？",
+                options: ["<code>null</code>", "<code>undefined</code>", "<code>false</code>", "エラーが発生する"],
+                answer: "<code>null</code>"
+            },
+            {
+                question: "CSSで<code>#touchArea</code>とセレクタを指定した場合、どのHTML要素を対象としますか？",
+                options: ["<code>&lt;div id=&quot;touchArea&quot;&gt;</code>", "<code>&lt;div class=&quot;touchArea&quot;&gt;</code>", "<code>&lt;touchArea&gt;</code>", "<code>&lt;div name=&quot;touchArea&quot;&gt;</code>"],
+                answer: "<code>&lt;div id=&quot;touchArea&quot;&gt;</code>"
+            },
+            {
+                question: "<code>document.getElementById(&quot;target&quot;).style.margin = &quot;20px&quot;;</code> は何を設定していますか？",
+                options: ["要素の外側の余白（マージン）", "要素の内側の余白（パディング）", "要素の枠線", "要素の幅"],
+                answer: "要素の外側の余白（マージン）"
+            },
+            {
+                question: "<code>let btn = document.getElementById('start');</code> のように、取得したDOM要素を何に格納すると再利用しやすくなりますか？",
+                options: ["変数", "配列", "別のHTML要素", "Cookie"],
+                answer: "変数"
+            },
+            {
+                question: "<code>&lt;html lang=&quot;ja&quot;&gt;&lt;head&gt;...&lt;/head&gt;&lt;body&gt;...&lt;/body&gt;&lt;/html&gt;</code> という構造において、DOMツリーの頂点（ルートノード）となる要素はどれですか？",
+                options: ["<code>html</code>", "<code>head</code>", "<code>body</code>", "<code>document</code>"],
+                answer: "<code>html</code>"
+            },
+            {
+                question: "DOMツリーにおいて、ある要素の直接の子要素の関係性で正しいものはどれですか？ (例: <code>&lt;body&gt;&lt;p&gt;A&lt;/p&gt;&lt;div&gt;B&lt;/div&gt;&lt;/body&gt;</code>)",
+                options: ["<code>p</code>要素と<code>div</code>要素は<code>body</code>要素の子要素である", "<code>body</code>要素は<code>p</code>要素の子要素である", "<code>p</code>要素は<code>div</code>要素の子要素である", "すべて親子関係ではない"],
+                answer: "<code>p</code>要素と<code>div</code>要素は<code>body</code>要素の子要素である"
+            },
+             {
+                question: "「プログラミング言語を使ってページの操作や変更を行うためのインターフェース（仕様）」という説明が指しているものは何ですか？",
+                options: ["DOM", "API", "HTML", "CSS"],
+                answer: "DOM"
+            },
+            {
+                question: "<code>&lt;h1&gt;Hello World&lt;/h1&gt;</code>という要素において、`Hello World`の部分は何ノードとして扱われますか？",
+                options: ["テキストノード", "エレメントノード", "アトリビュートノード", "コメントノード"],
+                answer: "テキストノード"
+            },
+             {
+                question: "Webページのインタラクティブ性を高めるには、何の組み合わせが重要ですか？",
+                options: ["イベントとDOM操作", "HTMLとCSSのみ", "サーバーサイド言語", "データベース"],
+                answer: "イベントとDOM操作"
+            },
+             {
+                question: "ユーザーの操作（イベント）に応じて、画面の表示内容（DOM）をリアルタイムで変更する、というのが現代的なWebアプリケーションの基本的な考え方ですか？",
+                options: ["はい", "いいえ"],
+                answer: "はい"
+            }
+        ];
+
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        const totalQuestions = quizData.length;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function updateScore() {
+            const correctCountElem = document.getElementById('correct-count');
+            const totalCountElem = document.getElementById('total-count');
+            const accuracyElem = document.getElementById('accuracy');
+
+            correctCountElem.textContent = correctAnswers;
+            totalCountElem.textContent = totalQuestions;
+            
+            const accuracy = answeredQuestions > 0 ? (correctAnswers / answeredQuestions * 100).toFixed(1) : 0;
+            accuracyElem.textContent = accuracy;
+        }
+
+        function checkAnswer(e, correctAnswer) {
+            const selectedButton = e.target.closest('.option');
+            if (!selectedButton) return;
+
+            const quizItem = selectedButton.closest('.quiz-item');
+            
+            if (quizItem.classList.contains('answered')) {
+                return;
+            }
+            
+            quizItem.classList.add('answered');
+            answeredQuestions++;
+
+            const options = quizItem.querySelectorAll('.option');
+            const selectedAnswer = selectedButton.innerHTML;
+
+            if (selectedAnswer === correctAnswer) {
+                selectedButton.classList.add('correct');
+                correctAnswers++;
+            } else {
+                selectedButton.classList.add('incorrect');
+                options.forEach(option => {
+                    if (option.innerHTML === correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                });
+            }
+            
+            updateScore();
+        }
+
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            
+            shuffleArray(quizData);
+
+            quizData.forEach((quiz, index) => {
+                const quizItemDiv = document.createElement('div');
+                quizItemDiv.className = 'quiz-item';
+
+                const questionNumber = document.createElement('p');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `問題 ${index + 1}`;
+                quizItemDiv.appendChild(questionNumber);
+
+                const questionText = document.createElement('h3');
+                questionText.className = 'question-text';
+                questionText.innerHTML = quiz.question; 
+                quizItemDiv.appendChild(questionText);
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'options-container';
+
+                const shuffledOptions = [...quiz.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(optionText => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option';
+                    optionButton.innerHTML = optionText;
+                    optionButton.addEventListener('click', (e) => checkAnswer(e, quiz.answer));
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+                quizItemDiv.appendChild(optionsContainer);
+                quizContainer.appendChild(quizItemDiv);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            updateScore();
+        });
+    </script>
+</body>
+</html>

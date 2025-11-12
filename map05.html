@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 第5週 クイズ</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f9;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --accent-color: #007bff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #score-board {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: 1px solid var(--border-color);
+        }
+
+        #score-board h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--accent-color);
+        }
+
+        #score-board p {
+            margin: 5px 0 0;
+            font-size: 1em;
+        }
+
+        .quiz-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+
+        .quiz-item .question-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .quiz-item .question-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .quiz-item code {
+            background-color: #e9ecef;
+            padding: 0.2em 0.4em;
+            margin: 0;
+            font-size: 85%;
+            border-radius: 3px;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option:hover:not(:disabled) {
+            background-color: #f8f9fa;
+            border-color: #c8ced3;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+        }
+
+        .quiz-item.answered .option {
+            pointer-events: none;
+        }
+        
+        .option.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header id="score-board">
+            <h2>スコア</h2>
+            <p>正答数: <span id="correct-count">0</span> / <span id="total-count">50</span> | 正答率: <span id="accuracy">0.0</span>%</p>
+        </header>
+
+        <main id="quiz-container">
+            <!-- クイズはここにJavaScriptで生成されます -->
+        </main>
+    </div>
+
+    <script>
+        const quizData = [
+            // フォーム (12問)
+            {
+                question: "ユーザーが情報を入力するためのテキストボックスやチェックボックスなどの部品の総称を何と呼びますか？",
+                options: ["フォーム", "DOM", "イベント", "API"],
+                answer: "フォーム"
+            },
+            {
+                question: "一行のテキストを入力させるためのフォーム部品を作成するHTMLはどれですか？",
+                options: ["<code>&lt;input type=&quot;text&quot;&gt;</code>", "<code>&lt;input type=&quot;checkbox&quot;&gt;</code>", "<code>&lt;textarea&gt;&lt;/textarea&gt;</code>", "<code>&lt;select&gt;&lt;/select&gt;</code>"],
+                answer: "<code>&lt;input type=&quot;text&quot;&gt;</code>"
+            },
+            {
+                question: "複数の選択肢から一つまたは複数を選ぶためのフォーム部品（四角いチェックマーク）は何ですか？",
+                options: ["チェックボックス", "テキストボックス", "プルダウンメニュー", "ラジオボタン"],
+                answer: "チェックボックス"
+            },
+            {
+                question: "ドロップダウンリストから項目を選択させるフォーム部品を作成するHTMLタグは何ですか？",
+                options: ["<code>&lt;select&gt;</code>", "<code>&lt;input type=&quot;dropdown&quot;&gt;</code>", "<code>&lt;list&gt;</code>", "<code>&lt;menu&gt;</code>"],
+                answer: "<code>&lt;select&gt;</code>"
+            },
+            {
+                question: "<code>&lt;select&gt;</code>タグの中で、個々の選択肢を定義するタグは何ですか？",
+                options: ["<code>&lt;option&gt;</code>", "<code>&lt;item&gt;</code>", "<code>&lt;choice&gt;</code>", "<code>&lt;li&gt;</code>"],
+                answer: "<code>&lt;option&gt;</code>"
+            },
+            {
+                question: "JavaScriptで、テキストボックスに入力された値を取得するために使うプロパティは何ですか？",
+                options: ["<code>value</code>", "<code>checked</code>", "<code>text</code>", "<code>innerHTML</code>"],
+                answer: "<code>value</code>"
+            },
+            {
+                question: "<code>document.getElementById('name').value</code> というコードは何を取得しますか？",
+                options: ["idが 'name' の要素に入力された値", "idが 'name' の要素のチェック状態", "idが 'name' の要素自体", "idが 'name' の要素のテキスト"],
+                answer: "idが 'name' の要素に入力された値"
+            },
+            {
+                question: "JavaScriptで、チェックボックスがチェックされているかどうかを調べるために使うプロパティは何ですか？",
+                options: ["<code>checked</code>", "<code>value</code>", "<code>selected</code>", "<code>status</code>"],
+                answer: "<code>checked</code>"
+            },
+            {
+                question: "チェックボックスの <code>checked</code> プロパティが返す値の種類は何ですか？",
+                options: ["真偽値 (true/false)", "数値 (0/1)", "文字列 ('on'/'off')", "オブジェクト"],
+                answer: "真偽値 (true/false)"
+            },
+            {
+                question: "ファイルを選択させるためのフォーム部品を作成する際の、<code>&lt;input&gt;</code>タグの正しいtype属性値はどれですか？",
+                options: ["<code>file</code>", "<code>upload</code>", "<code>selectFile</code>", "<code>attachment</code>"],
+                answer: "<code>file</code>"
+            },
+            {
+                question: "フォーム部品の <code>type</code> 属性を指定しない場合、デフォルトで何型になりますか？",
+                options: ["<code>text</code>", "<code>button</code>", "<code>submit</code>", "エラーになる"],
+                answer: "<code>text</code>"
+            },
+            {
+                question: "<code>&lt;option value=&quot;jp&quot;&gt;日本語&lt;/option&gt;</code> で、JavaScriptから <code>.value</code> で取得できる値はどれですか？",
+                options: ["<code>jp</code>", "<code>日本語</code>", "<code>option</code>", "<code>value</code>"],
+                answer: "<code>jp</code>"
+            },
+            // 演算子 (10問)
+            {
+                question: "JavaScriptにおいて、<code>+</code> 演算子が数値に対して使われた場合、どのような処理が行われますか？",
+                options: ["数値の加算", "文字列の結合", "エラー", "比較"],
+                answer: "数値の加算"
+            },
+            {
+                question: "<code>'Hello' + 'World'</code> というコードを実行した結果、何が得られますか？",
+                options: ["<code>'HelloWorld'</code>", "<code>'Hello World'</code>", "エラー", "<code>NaN</code>"],
+                answer: "<code>'HelloWorld'</code>"
+            },
+            {
+                question: "「2つの条件式がどちらもtrueの場合にのみtrueを返す」論理演算子はどれですか？",
+                options: ["<code>&&</code> (AND)", "<code>||</code> (OR)", "<code>!</code> (NOT)", "<code>==</code>"],
+                answer: "<code>&&</code> (AND)"
+            },
+            {
+                question: "「2つの条件式のうち、少なくとも一方がtrueの場合にtrueを返す」論理演算子はどれですか？",
+                options: ["<code>||</code> (OR)", "<code>&&</code> (AND)", "<code>??</code>", "<code>!=</code>"],
+                answer: "<code>||</code> (OR)"
+            },
+            {
+                question: "変数 <code>x</code> の値を1増やす「インクリメント」を行う演算子はどれですか？",
+                options: ["<code>++</code>", "<code>+= 1</code>", "<code>x = x + 1</code>", "上記すべて"],
+                answer: "上記すべて"
+            },
+            {
+                question: "<code>let a = 5; a -= 2;</code> というコードを実行した後、変数 <code>a</code> の値は何になりますか？",
+                options: ["<code>3</code>", "<code>5</code>", "<code>2</code>", "<code>7</code>"],
+                answer: "<code>3</code>"
+            },
+            {
+                question: "BMIの計算式「体重(kg) ÷ (身長(m)の2乗)」をJavaScriptで正しく表現しているのはどれですか？",
+                options: ["<code>weight / (height * height)</code>", "<code>weight / height * height</code>", "<code>weight / (height + height)</code>", "<code>weight * height * height</code>"],
+                answer: "<code>weight / (height * height)</code>"
+            },
+            {
+                question: "身長170cmをm単位に変換する計算はどれですか？",
+                options: ["<code>170 / 100</code>", "<code>170 * 100</code>", "<code>170 - 100</code>", "<code>100 / 170</code>"],
+                answer: "<code>170 / 100</code>"
+            },
+            {
+                question: "<code>if (age >= 20)</code> という条件式がtrueになるのは、<code>age</code>がどの値の時ですか？",
+                options: ["<code>20</code>", "<code>19</code>", "<code>19.9</code>", "<code>null</code>"],
+                answer: "<code>20</code>"
+            },
+            {
+                question: "<code>10 / 4</code> の計算結果はどれですか？",
+                options: ["<code>2.5</code>", "<code>2</code>", "<code>3</code>", "エラー"],
+                answer: "<code>2.5</code>"
+            },
+            // 配列 (13問)
+            {
+                question: "複数のデータを一括で管理するための、番号付きの箱のような仕組みを何と呼びますか？",
+                options: ["配列 (Array)", "オブジェクト (Object)", "変数 (Variable)", "関数 (Function)"],
+                answer: "配列 (Array)"
+            },
+            {
+                question: "JavaScriptで配列を作成する際の正しい書式はどれですか？",
+                options: ["<code>var list = [要素1, 要素2];</code>", "<code>var list = {要素1, 要素2};</code>", "<code>var list = (要素1, 要素2);</code>", "<code>var list = &lt;要素1, 要素2&gt;;</code>"],
+                answer: "<code>var list = [要素1, 要素2];</code>"
+            },
+            {
+                question: "配列内の各データ（部屋）のことを何と呼びますか？",
+                options: ["要素", "インデックス", "プロパティ", "キー"],
+                answer: "要素"
+            },
+            {
+                question: "配列の要素にアクセスするために使われる、0から始まる通し番号を何と呼びますか？",
+                options: ["インデックス", "キー", "アドレス", "ポインタ"],
+                answer: "インデックス"
+            },
+            {
+                question: "<code>var fruits = ['りんご', 'みかん', 'いちご'];</code> という配列から「みかん」を取り出すための正しい記述はどれですか？",
+                options: ["<code>fruits[1]</code>", "<code>fruits[2]</code>", "<code>fruits(1)</code>", "<code>fruits.1</code>"],
+                answer: "<code>fruits[1]</code>"
+            },
+            {
+                question: "配列に入っている要素の数を取得するためのプロパティは何ですか？",
+                options: ["<code>length</code>", "<code>size</code>", "<code>count</code>", "<code>elements</code>"],
+                answer: "<code>length</code>"
+            },
+            {
+                question: "<code>var data = [10, 20, 30, 40];</code> のとき、<code>data.length</code> の値は何になりますか？",
+                options: ["<code>4</code>", "<code>3</code>", "<code>40</code>", "<code>undefined</code>"],
+                answer: "<code>4</code>"
+            },
+            {
+                question: "<code>date.getDay()</code>が返す数値をインデックスとして使うことで、何が効率的に行えますか？",
+                options: ["たくさんのif文を使わずに曜日名を取得できる", "日付の計算が速くなる", "カレンダーを自動で作成できる", "時刻を正確に表示できる"],
+                answer: "たくさんのif文を使わずに曜日名を取得できる"
+            },
+            {
+                question: "インデックス番号の代わりに、文字列の「キー」を使って情報を管理するデータ構造は何ですか？",
+                options: ["連想配列 (オブジェクト)", "多次元配列", "リスト", "セット"],
+                answer: "連想配列 (オブジェクト)"
+            },
+            {
+                question: "<code>var user = { name: '山田', age: 20 };</code> というオブジェクトから「山田」という値を取得する正しい方法はどれですか？",
+                options: ["<code>user['name']</code>", "<code>user[0]</code>", "<code>user.get('name')</code>", "<code>user(name)</code>"],
+                answer: "<code>user['name']</code>"
+            },
+            {
+                question: "<code>var colors = {}; colors['red'] = '赤';</code> このコードは何をしていますか？",
+                options: ["空のオブジェクトに'red'というキーで'赤'という値を追加している", "配列に値を追加している", "変数を宣言している", "エラーが発生する"],
+                answer: "空のオブジェクトに'red'というキーで'赤'という値を追加している"
+            },
+            {
+                question: "配列の要素には、数値や文字列の他に何を格納できますか？",
+                options: ["配列を含む、どのようなデータ型でも格納できる", "数値と文字列のみ", "オブジェクトは格納できない", "関数は格納できない"],
+                answer: "配列を含む、どのようなデータ型でも格納できる"
+            },
+            {
+                question: "<code>var list = [];</code> は何を意味しますか？",
+                options: ["空の配列を作成する", "nullを代入する", "配列を削除する", "構文エラー"],
+                answer: "空の配列を作成する"
+            },
+            // 繰り返し (15問)
+            {
+                question: "同じ処理を特定の回数だけ、または条件が満たされる間、何度も実行する制御構造を何と呼びますか？",
+                options: ["繰り返し (ループ)", "条件分岐", "関数", "イベント"],
+                answer: "繰り返し (ループ)"
+            },
+            {
+                question: "JavaScriptで繰り返し処理を行うための最も一般的な構文の一つは何ですか？",
+                options: ["<code>for</code>文", "<code>if</code>文", "<code>function</code>文", "<code>repeat</code>文"],
+                answer: "<code>for</code>文"
+            },
+            {
+                question: "<code>for (①; ②; ③) { ... }</code> の構文で、ループの開始前に一度だけ実行される部分はどこですか？",
+                options: ["① 初期化式", "② 継続条件式", "③ 増減式", "中括弧 <code>{ }</code> の中"],
+                answer: "① 初期化式"
+            },
+            {
+                question: "<code>for (①; ②; ③) { ... }</code> の構文で、各ループ処理の前に評価され、結果がtrueの間ループを続ける条件式はどこですか？",
+                options: ["② 継続条件式", "① 初期化式", "③ 増減式", "中括弧 <code>{ }</code> の中"],
+                answer: "② 継続条件式"
+            },
+            {
+                question: "<code>for (①; ②; ③) { ... }</code> の構文で、各ループ処理の最後に実行される部分はどこですか？",
+                options: ["③ 増減式", "① 初期化式", "② 継続条件式", "中括弧 <code>{ }</code> の中"],
+                answer: "③ 増減式"
+            },
+            {
+                question: "<code>for (var i = 0; i < 5; i++) { ... }</code> というループは何回実行されますか？",
+                options: ["5回", "4回", "6回", "無限"],
+                answer: "5回"
+            },
+            {
+                question: "<code>for (var i = 1; i <= 3; i++) { ... }</code> というループで、変数 `i` の値はどのように変化しますか？",
+                options: ["1, 2, 3", "0, 1, 2", "1, 2, 3, 4", "0, 1, 2, 3"],
+                answer: "1, 2, 3"
+            },
+            {
+                question: "配列 <code>myArray</code> のすべての要素を順番に処理したい場合、<code>for</code>文の継続条件式として最も適切なものはどれですか？",
+                options: ["<code>i < myArray.length</code>", "<code>i <= myArray.length</code>", "<code>i == myArray.length</code>", "<code>i > 0</code>"],
+                answer: "<code>i < myArray.length</code>"
+            },
+            {
+                question: "<code>document.getElementById('list').innerHTML += 'A';</code> の中の <code>+=</code> は何を意味しますか？",
+                options: ["元の内容の後ろに 'A' を追加（追記）する", "元の内容を 'A' に上書きする", "元の内容と 'A' を比較する", "エラー"],
+                answer: "元の内容の後ろに 'A' を追加（追記）する"
+            },
+            {
+                question: "配列 <code>images</code> の内容を<code>for</code>文でループさせ、<code>&lt;img&gt;</code>タグを生成する処理の目的は何ですか？",
+                options: ["配列内の画像ファイル名を使って、複数の画像を表示する", "画像を1枚だけ表示する", "画像ファイルを削除する", "画像の枚数を数える"],
+                answer: "配列内の画像ファイル名を使って、複数の画像を表示する"
+            },
+            {
+                question: "<code>for (var i = 0; i < images.length; i++) { ... }</code> のループ内で、配列の現在の要素にアクセスする方法はどれですか？",
+                options: ["<code>images[i]</code>", "<code>images.current()</code>", "<code>images.get(i)</code>", "<code>images.i</code>"],
+                answer: "<code>images[i]</code>"
+            },
+            {
+                question: "1から100までの数の合計を求める、といった処理に適している構文はどれですか？",
+                options: ["<code>for</code>文", "<code>if...else</code>文", "<code>switch</code>文", "イベントリスナー"],
+                answer: "<code>for</code>文"
+            },
+            {
+                question: "<code>for</code>文の他に、繰り返し処理を行うための構文として存在するのはどれですか？",
+                options: ["<code>while</code>文", "<code>select</code>文", "<code>case</code>文", "<code>try...catch</code>文"],
+                answer: "<code>while</code>文"
+            },
+            {
+                question: "C言語などの他のプログラミング言語とJavaScriptの<code>for</code>文のフォーマットは似ていますか？",
+                options: ["はい、非常に似ています", "いいえ、全く異なります", "一部のキーワードのみ似ています", "言語によって異なります"],
+                answer: "はい、非常に似ています"
+            },
+            {
+                question: "<code>for( ; ; ) { ... }</code> のように、<code>for</code>文の条件をすべて省略するとどうなりますか？",
+                options: ["無限ループになる", "一度も実行されない", "エラーになる", "1回だけ実行される"],
+                answer: "無限ループになる"
+            }
+        ];
+
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        const totalQuestions = quizData.length;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function updateScore() {
+            const correctCountElem = document.getElementById('correct-count');
+            const totalCountElem = document.getElementById('total-count');
+            const accuracyElem = document.getElementById('accuracy');
+
+            correctCountElem.textContent = correctAnswers;
+            totalCountElem.textContent = totalQuestions;
+            
+            const accuracy = answeredQuestions > 0 ? (correctAnswers / answeredQuestions * 100).toFixed(1) : 0;
+            accuracyElem.textContent = accuracy;
+        }
+
+        function checkAnswer(e, correctAnswer) {
+            const selectedButton = e.target.closest('.option');
+            if (!selectedButton) return;
+
+            const quizItem = selectedButton.closest('.quiz-item');
+            
+            if (quizItem.classList.contains('answered')) {
+                return;
+            }
+            
+            quizItem.classList.add('answered');
+            answeredQuestions++;
+
+            const options = quizItem.querySelectorAll('.option');
+            const selectedAnswer = selectedButton.innerHTML;
+
+            let isCorrect = selectedAnswer === correctAnswer;
+            if (correctAnswer === "上記すべて" && ["<code>++</code>", "<code>+= 1</code>", "<code>x = x + 1</code>"].includes(selectedAnswer)) {
+                 isCorrect = true;
+            }
+
+
+            if (isCorrect) {
+                selectedButton.classList.add('correct');
+                correctAnswers++;
+            } else {
+                selectedButton.classList.add('incorrect');
+                options.forEach(option => {
+                    if (option.innerHTML === correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                     if (correctAnswer === "上記すべて" && ["<code>++</code>", "<code>+= 1</code>", "<code>x = x + 1</code>"].includes(option.innerHTML)) {
+                        option.classList.add('correct');
+                    }
+                });
+            }
+            
+            updateScore();
+        }
+
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            
+            shuffleArray(quizData);
+
+            quizData.forEach((quiz, index) => {
+                const quizItemDiv = document.createElement('div');
+                quizItemDiv.className = 'quiz-item';
+
+                const questionNumber = document.createElement('p');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `問題 ${index + 1}`;
+                quizItemDiv.appendChild(questionNumber);
+
+                const questionText = document.createElement('h3');
+                questionText.className = 'question-text';
+                questionText.innerHTML = quiz.question; 
+                quizItemDiv.appendChild(questionText);
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'options-container';
+
+                const shuffledOptions = [...quiz.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(optionText => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option';
+                    optionButton.innerHTML = optionText;
+                    optionButton.addEventListener('click', (e) => checkAnswer(e, quiz.answer));
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+                quizItemDiv.appendChild(optionsContainer);
+                quizContainer.appendChild(quizItemDiv);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            updateScore();
+        });
+    </script>
+</body>
+</html>

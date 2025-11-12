@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 第3週 クイズ</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f9;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --accent-color: #007bff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #score-board {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: 1px solid var(--border-color);
+        }
+
+        #score-board h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--accent-color);
+        }
+
+        #score-board p {
+            margin: 5px 0 0;
+            font-size: 1em;
+        }
+
+        .quiz-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+
+        .quiz-item .question-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .quiz-item .question-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .quiz-item code {
+            background-color: #e9ecef;
+            padding: 0.2em 0.4em;
+            margin: 0;
+            font-size: 85%;
+            border-radius: 3px;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option:hover:not(:disabled) {
+            background-color: #f8f9fa;
+            border-color: #c8ced3;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+        }
+
+        .quiz-item.answered .option {
+            pointer-events: none;
+        }
+        
+        .option.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header id="score-board">
+            <h2>スコア</h2>
+            <p>正答数: <span id="correct-count">0</span> / <span id="total-count">50</span> | 正答率: <span id="accuracy">0.0</span>%</p>
+        </header>
+
+        <main id="quiz-container">
+            <!-- クイズはここにJavaScriptで生成されます -->
+        </main>
+    </div>
+
+    <script>
+        const quizData = [
+            // JavaScript概論 (10問)
+            {
+                question: "Webページに「動的変化」をもたらし、複雑な機能を実装することを可能にするプログラミング言語は何ですか？",
+                options: ["JavaScript", "HTML", "CSS", "SQL"],
+                answer: "JavaScript"
+            },
+            {
+                question: "JavaScriptの一般的な役割として最も適切なものはどれですか？",
+                options: ["動的にHTMLとCSSを変更し、ユーザーインターフェースを更新する", "Webページの骨格と構造を定義する", "Webページの見た目やデザインを装飾する", "データベースと通信してデータを保存する"],
+                answer: "動的にHTMLとCSSを変更し、ユーザーインターフェースを更新する"
+            },
+            {
+                question: "ブラウザが持っているツールバーやページ上の画像といった、JavaScriptが操作できる「部品」のことを何と呼びますか？",
+                options: ["オブジェクト", "プロパティ", "メソッド", "イベント"],
+                answer: "オブジェクト"
+            },
+            {
+                question: "オブジェクトの状態や性質を示す属性（例：画像オブジェクトの幅や高さ）を何と呼びますか？",
+                options: ["プロパティ", "メソッド", "コンストラクタ", "インターフェース"],
+                answer: "プロパティ"
+            },
+            {
+                question: "オブジェクト自身が実行できる処理や動作（例：Dateオブジェクトが年を取得する動作）を何と呼びますか？",
+                options: ["メソッド", "プロパティ", "イベント", "変数"],
+                answer: "メソッド"
+            },
+            {
+                question: "JavaScriptのコードは、通常どのHTMLタグの中に記述しますか？",
+                options: ["<code>&lt;script&gt;</code>", "<code>&lt;style&gt;</code>", "<code>&lt;code&gt;</code>", "<code>&lt;javascript&gt;</code>"],
+                answer: "<code>&lt;script&gt;</code>"
+            },
+            {
+                question: "JavaScriptのコードをHTMLファイルから分離し、別のファイル（例：<code>main.js</code>）として保存する利点は何ですか？",
+                options: ["コードの管理がしやすくなり、再利用性が高まる", "実行速度が必ず速くなる", "HTMLファイルのサイズが大きくなる", "セキュリティが低下する"],
+                answer: "コードの管理がしやすくなり、再利用性が高まる"
+            },
+            {
+                question: "外部のJavaScriptファイルをHTMLに読み込む際、<code>&lt;script&gt;</code>タグに指定する属性は何ですか？",
+                options: ["<code>src</code>", "<code>href</code>", "<code>link</code>", "<code>type</code>"],
+                answer: "<code>src</code>"
+            },
+            {
+                question: "<code>date.getFullYear()</code>というコードにおける<code>getFullYear()</code>の部分は何に分類されますか？",
+                options: ["メソッド", "プロパティ", "オブジェクト", "変数"],
+                answer: "メソッド"
+            },
+            {
+                question: "Webページがブラウザに読み込まれたときに、HTML、CSS、JavaScriptのコードが実行される場所はどこですか？",
+                options: ["Webブラウザ", "Webサーバー", "データベース", "OSのカーネル"],
+                answer: "Webブラウザ"
+            },
+            // 基本文法と変数 (13問)
+            {
+                question: "JavaScriptの各命令文の終わりには、どの記号を付けるのが一般的なルールですか？",
+                options: ["セミコロン (<code>;</code>)", "ピリオド (<code>.</code>)", "カンマ (<code>,</code>)", "コロン (<code>:</code>)"],
+                answer: "セミコロン (<code>;</code>)"
+            },
+            {
+                question: "JavaScriptにおいて、変数名<code>userName</code>と<code>username</code>は同じものとして扱われますか？",
+                options: ["いいえ、大文字と小文字は区別されるため別の変数として扱われる", "はい、大文字と小文字は区別されないため同じ変数として扱われる", "環境によって異なる", "最初の文字だけ区別される"],
+                answer: "いいえ、大文字と小文字は区別されるため別の変数として扱われる"
+            },
+            {
+                question: "複数の命令文を一つのまとまりとして扱う「ブロック」を定義するために使用する記号はどれですか？",
+                options: ["波かっこ <code>{ }</code>", "丸かっこ <code>( )</code>", "角かっこ <code>[ ]</code>", "山かっこ <code>&lt; &gt;</code>"],
+                answer: "波かっこ <code>{ }</code>"
+            },
+            {
+                question: "コードを見やすくするために行う「字下げ」のことを何と呼びますか？",
+                options: ["インデント", "コメント", "アライメント", "ブロック"],
+                answer: "インデント"
+            },
+            {
+                question: "JavaScriptのコード内で、プログラムの動作に影響を与えずにメモなどを記述する方法を何と呼びますか？",
+                options: ["コメント", "アノテーション", "ドキュメント", "ノート"],
+                answer: "コメント"
+            },
+            {
+                question: "JavaScriptで一行コメントを記述する際に、行の先頭に付ける記号はどれですか？",
+                options: ["<code>//</code>", "<code>#</code>", "<code>&lt;!-- --&gt;</code>", "<code>/* */</code>"],
+                answer: "<code>//</code>"
+            },
+            {
+                question: "メモリ上にデータを一時的に保存するための「箱」に名前を付けて管理する仕組みを何と呼びますか？",
+                options: ["変数", "定数", "配列", "オブジェクト"],
+                answer: "変数"
+            },
+            {
+                question: "JavaScriptで変数を宣言するために使用するキーワードはどれですか？",
+                options: ["<code>var</code>", "<code>let</code>", "<code>const</code>", "上記すべて"],
+                answer: "上記すべて" // (講義資料はvarだが、一般知識としてこれも正解)
+            },
+            {
+                question: "変数に値を入れる操作を何と呼びますか？",
+                options: ["代入", "参照", "宣言", "初期化"],
+                answer: "代入"
+            },
+            {
+                question: "<code>var myName = &quot;山田&quot;;</code> というコードは何を行っていますか？",
+                options: ["変数を宣言し、同時に初期値を代入している", "変数に命令を実行させている", "関数を定義している", "文字列を出力している"],
+                answer: "変数を宣言し、同時に初期値を代入している"
+            },
+            {
+                question: "JavaScriptのコードから、Webページの<code>&lt;body&gt;</code>内に直接データを書き込むための簡易的なメソッドはどれですか？",
+                options: ["<code>document.write()</code>", "<code>console.log()</code>", "<code>alert()</code>", "<code>window.print()</code>"],
+                answer: "<code>document.write()</code>"
+            },
+            {
+                question: "<code>'山田' + '太郎'</code> というコードを実行した結果、何が出力されますか？",
+                options: ["<code>'山田太郎'</code>", "エラーになる", "<code>NaN</code>", "<code>undefined</code>"],
+                answer: "<code>'山田太郎'</code>"
+            },
+            {
+                question: "文字列と数値を <code>+</code> 演算子で連結した場合、結果はどうなりますか？ (例: <code>'年齢:' + 20</code>)",
+                options: ["数値が文字列に変換されて連結される", "文字列が数値に変換されて計算される", "エラーが発生する", "数値部分が無視される"],
+                answer: "数値が文字列に変換されて連結される"
+            },
+            // Dateオブジェクト (5問)
+            {
+                question: "JavaScriptで現在の日時情報を扱うためのオブジェクトを生成する正しい方法はどれですか？",
+                options: ["<code>new Date()</code>", "<code>Date.now()</code>", "<code>getDate()</code>", "<code>new Time()</code>"],
+                answer: "<code>new Date()</code>"
+            },
+            {
+                question: "<code>Date</code>オブジェクトから「西暦4桁の年」を取得するためのメソッドはどれですか？",
+                options: ["<code>getFullYear()</code>", "<code>getYear()</code>", "<code>getYear4()</code>", "<code>Date.getYear()</code>"],
+                answer: "<code>getFullYear()</code>"
+            },
+            {
+                question: "<code>date.getMonth()</code>メソッドは、1月の場合にどの数値を返しますか？",
+                options: ["<code>0</code>", "<code>1</code>", "<code>'Jan'</code>", "<code>undefined</code>"],
+                answer: "<code>0</code>"
+            },
+            {
+                question: "<code>date.getMonth()</code>で取得した値を、私たちが普段使う「月」（1月〜12月）として表示するためには、どのような計算が必要ですか？",
+                options: ["取得した値に1を足す", "取得した値から1を引く", "取得した値をそのまま使う", "取得した値を12で割る"],
+                answer: "取得した値に1を足す"
+            },
+            {
+                question: "<code>date.getDay()</code>メソッドが返す値について、正しい説明はどれですか？",
+                options: ["曜日を数値で返す (日曜日が0、月曜日が1...)", "月の日付を返す (1〜31)", "年間の通算日を返す", "週の番号を返す"],
+                answer: "曜日を数値で返す (日曜日が0、月曜日が1...)"
+            },
+            // 条件分岐 (12問)
+            {
+                question: "プログラムにおいて、ある条件が満たされているかどうかに応じて、実行する処理の流れを変える仕組みを何と呼びますか？",
+                options: ["条件分岐", "繰り返し処理", "関数定義", "変数宣言"],
+                answer: "条件分岐"
+            },
+            {
+                question: "JavaScriptで最も基本的な条件分岐を行うために使用する構文は何ですか？",
+                options: ["<code>if</code>文", "<code>for</code>文", "<code>switch</code>文", "<code>while</code>文"],
+                answer: "<code>if</code>文"
+            },
+            {
+                question: "<code>if (条件式) { ... }</code> の「条件式」が評価された結果、どのような値が使われますか？",
+                options: ["真偽値 (true または false)", "数値", "文字列", "オブジェクト"],
+                answer: "真偽値 (true または false)"
+            },
+            {
+                question: "2つの値が「等しい」かどうかを比較するための演算子はどれですか？",
+                options: ["<code>==</code>", "<code>=</code>", "<code>:=</code>", "<code>eq</code>"],
+                answer: "<code>==</code>"
+            },
+            {
+                question: "2つの値が「等しくない」ことを示す比較演算子はどれですか？",
+                options: ["<code>!=</code>", "<code>&lt;&gt;</code>", "<code>!==</code>", "<code>neq</code>"],
+                answer: "<code>!=</code>"
+            },
+            {
+                question: "「xはy以上である」という条件を表す正しい比較演算子はどれですか？",
+                options: ["<code>x &gt;= y</code>", "<code>x =&gt; y</code>", "<code>x &gt; y OR x == y</code>", "<code>x &gt;- y</code>"],
+                answer: "<code>x &gt;= y</code>"
+            },
+            {
+                question: "<code>if</code>文の条件が満たされなかった（falseだった）場合に実行される処理を記述するためのキーワードは何ですか？",
+                options: ["<code>else</code>", "<code>then</code>", "<code>other</code>", "<code>case</code>"],
+                answer: "<code>else</code>"
+            },
+            {
+                question: "<code>if</code>文において、<code>else</code>ブロックは必ず記述する必要がありますか？",
+                options: ["いいえ、省略可能です", "はい、必ず必要です", "<code>if</code>が1行の場合は不要です", "エラーになります"],
+                answer: "いいえ、省略可能です"
+            },
+            {
+                question: "3つ以上の複数の条件で処理を分岐させたい場合（例：もしAなら...、そうでなくもしBなら...、それ以外は...）に使う構文はどれですか？",
+                options: ["<code>else if</code>", "<code>another if</code>", "<code>elseif</code>", "<code>or if</code>"],
+                answer: "<code>else if</code>"
+            },
+            {
+                question: "<code>var weekday = 0;</code> のとき、<code>if (weekday == 0) { ... }</code> のブロックは実行されますか？",
+                options: ["はい、実行されます", "いいえ、実行されません", "エラーになります", "時々実行されます"],
+                answer: "はい、実行されます"
+            },
+            {
+                question: "<code>var hour = 12;</code> のとき、<code>if (hour < 12) { ... }</code> という条件式の結果はどうなりますか？",
+                options: ["false", "true", "12", "null"],
+                answer: "false"
+            },
+            {
+                question: "比較演算子 <code><</code> は何を比較しますか？",
+                options: ["左辺が右辺より小さいかどうか", "左辺が右辺より大きいかどうか", "左辺が右辺と等しいかどうか", "左辺が右辺以下かどうか"],
+                answer: "左辺が右辺より小さいかどうか"
+            },
+            // 関数 (10問)
+            {
+                question: "特定の処理をひとまとめにし、名前を付けて再利用できるようにしたものを何と呼びますか？",
+                options: ["関数", "変数", "ブロック", "オブジェクト"],
+                answer: "関数"
+            },
+            {
+                question: "JavaScriptで関数を定義（作成）する際に使用するキーワードは何ですか？",
+                options: ["<code>function</code>", "<code>def</code>", "<code>fun</code>", "<code>procedure</code>"],
+                answer: "<code>function</code>"
+            },
+            {
+                question: "定義した関数を実行（呼び出す）するための正しい構文はどれですか？ (関数名が<code>sayHello</code>の場合)",
+                options: ["<code>sayHello();</code>", "<code>call sayHello;</code>", "<code>run sayHello();</code>", "<code>function sayHello();</code>"],
+                answer: "<code>sayHello();</code>"
+            },
+            {
+                question: "関数に処理で使う値を渡すための仕組みを何と呼びますか？",
+                options: ["引数 (ひきすう)", "戻り値 (もどりち)", "変数", "プロパティ"],
+                answer: "引数 (ひきすう)"
+            },
+            {
+                question: "<code>function printMessage(msg) { ... }</code> という関数定義において、<code>msg</code>は何を指しますか？",
+                options: ["引数を受け取るための変数（仮引数）", "戻り値", "関数名", "グローバル変数"],
+                answer: "引数を受け取るための変数（仮引数）"
+            },
+            {
+                question: "関数の処理結果を呼び出し元に返す値のことを何と呼びますか？",
+                options: ["戻り値 (もどりち)", "引数 (ひきすう)", "結果値", "出力値"],
+                answer: "戻り値 (もどりち)"
+            },
+            {
+                question: "関数内から値を返すために使用するキーワードは何ですか？",
+                options: ["<code>return</code>", "<code>result</code>", "<code>send</code>", "<code>exit</code>"],
+                answer: "<code>return</code>"
+            },
+            {
+                question: "<code>function add(x, y) { return x + y; }</code> という関数があります。<code>var result = add(5, 3);</code> を実行した後、変数<code>result</code>の値は何になりますか？",
+                options: ["<code>8</code>", "<code>5</code>", "<code>3</code>", "<code>'53'</code>"],
+                answer: "<code>8</code>"
+            },
+            {
+                question: "関数を定義する際、引数や戻り値は必ず必要ですか？",
+                options: ["いいえ、両方とも省略可能です", "はい、両方とも必ず必要です", "引数だけは必須です", "戻り値だけは必須です"],
+                answer: "いいえ、両方とも省略可能です"
+            },
+            {
+                question: "<code>function convertYear(western) { return western - 2018; }</code> という関数で西暦2025年を和暦（令和）に変換する場合、正しい呼び出し方はどれですか？",
+                options: ["<code>convertYear(2025)</code>", "<code>convertYear(&quot;2025&quot;)</code>", "<code>new convertYear(2025)</code>", "<code>western.convertYear(2025)</code>"],
+                answer: "<code>convertYear(2025)</code>"
+            }
+        ];
+
+        // グローバル変数
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        const totalQuestions = quizData.length;
+
+        // 配列をシャッフルする関数（Fisher-Yatesアルゴリズム）
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // スコアを更新する関数
+        function updateScore() {
+            const correctCountElem = document.getElementById('correct-count');
+            const totalCountElem = document.getElementById('total-count');
+            const accuracyElem = document.getElementById('accuracy');
+
+            correctCountElem.textContent = correctAnswers;
+            totalCountElem.textContent = totalQuestions;
+            
+            const accuracy = totalQuestions > 0 ? (correctAnswers / answeredQuestions * 100).toFixed(1) : 0;
+            accuracyElem.textContent = answeredQuestions > 0 ? accuracy : "0.0";
+        }
+
+        // 回答をチェックする関数
+        function checkAnswer(e, correctAnswer) {
+            const selectedButton = e.target.closest('.option');
+            if (!selectedButton) return;
+
+            const quizItem = selectedButton.closest('.quiz-item');
+            
+            if (quizItem.classList.contains('answered')) {
+                return;
+            }
+            
+            quizItem.classList.add('answered');
+            answeredQuestions++;
+
+            const options = quizItem.querySelectorAll('.option');
+            const selectedAnswer = selectedButton.innerHTML;
+
+            // `上記すべて`のような特殊な答えの比較ロジック
+            let isCorrect = selectedAnswer === correctAnswer;
+            if (correctAnswer === "上記すべて" && ["<code>var</code>", "<code>let</code>", "<code>const</code>"].includes(selectedAnswer)) {
+                 isCorrect = true;
+            }
+
+
+            if (isCorrect) {
+                selectedButton.classList.add('correct');
+                correctAnswers++;
+            } else {
+                selectedButton.classList.add('incorrect');
+                options.forEach(option => {
+                    if (option.innerHTML === correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                    // 特殊な答えの場合の正解表示
+                    if (correctAnswer === "上記すべて" && ["<code>var</code>", "<code>let</code>", "<code>const</code>"].includes(option.innerHTML)) {
+                        option.classList.add('correct');
+                    }
+                });
+            }
+            
+            updateScore();
+        }
+
+        // クイズを描画する関数
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            
+            shuffleArray(quizData);
+
+            quizData.forEach((quiz, index) => {
+                const quizItemDiv = document.createElement('div');
+                quizItemDiv.className = 'quiz-item';
+
+                const questionNumber = document.createElement('p');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `問題 ${index + 1}`;
+                quizItemDiv.appendChild(questionNumber);
+
+                const questionText = document.createElement('h3');
+                questionText.className = 'question-text';
+                questionText.innerHTML = quiz.question; 
+                quizItemDiv.appendChild(questionText);
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'options-container';
+
+                const shuffledOptions = [...quiz.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(optionText => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option';
+                    optionButton.innerHTML = optionText;
+                    optionButton.addEventListener('click', (e) => checkAnswer(e, quiz.answer));
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+                quizItemDiv.appendChild(optionsContainer);
+                quizContainer.appendChild(quizItemDiv);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            updateScore();
+        });
+
+    </script>
+</body>
+</html>

@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 第6週 クイズ</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f9;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --accent-color: #007bff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #score-board {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: 1px solid var(--border-color);
+        }
+
+        #score-board h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--accent-color);
+        }
+
+        #score-board p {
+            margin: 5px 0 0;
+            font-size: 1em;
+        }
+
+        .quiz-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+
+        .quiz-item .question-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .quiz-item .question-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .quiz-item code {
+            background-color: #e9ecef;
+            padding: 0.2em 0.4em;
+            margin: 0;
+            font-size: 85%;
+            border-radius: 3px;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option:hover:not(:disabled) {
+            background-color: #f8f9fa;
+            border-color: #c8ced3;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+        }
+
+        .quiz-item.answered .option {
+            pointer-events: none;
+        }
+        
+        .option.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header id="score-board">
+            <h2>スコア</h2>
+            <p>正答数: <span id="correct-count">0</span> / <span id="total-count">50</span> | 正答率: <span id="accuracy">0.0</span>%</p>
+        </header>
+
+        <main id="quiz-container">
+            <!-- クイズはここにJavaScriptで生成されます -->
+        </main>
+    </div>
+
+    <script>
+        const quizData = [
+            // イベントリスナー概論 (10問)
+            {
+                question: "Webページ上で何か（ユーザー操作や状態変化など）が起こったことを「通知」する仕組みを何と呼びますか？",
+                options: ["イベント", "イベントソース", "イベントハンドラ", "イベントリスナー"],
+                answer: "イベント"
+            },
+            {
+                question: "ボタンクリックやページの読み込み完了など、イベントの発生源となるものを何と呼びますか？",
+                options: ["イベントソース", "イベント", "イベントハンドラ", "イベントリスナー"],
+                answer: "イベントソース"
+            },
+            {
+                question: "イベントが発生したときに実行される、具体的な処理（関数など）のことを何と呼びますか？",
+                options: ["イベントハンドラ", "イベントソース", "イベント", "イベントリスナー"],
+                answer: "イベントハンドラ"
+            },
+            {
+                question: "「特定のイベントが発生したら、特定のアクション（関数）を実行する」という予約を行うための仕組みを何と呼びますか？",
+                options: ["イベントリスナー", "イベントソース", "イベントハンドラ", "イベント"],
+                answer: "イベントリスナー"
+            },
+            {
+                question: "JavaScriptでイベントリスナーを登録するための標準的なメソッドは何ですか？",
+                options: ["<code>addEventListener()</code>", "<code>attachEvent()</code>", "<code>listenEvent()</code>", "<code>on()</code>"],
+                answer: "<code>addEventListener()</code>"
+            },
+            {
+                question: "<code>window.addEventListener('load', myFunction);</code>というコードは何を意味しますか？",
+                options: ["ページの読み込みが完了したらmyFunctionを実行する", "ウィンドウがクリックされたらmyFunctionを実行する", "myFunctionという名前のイベントを登録する", "ページの読み込みを中止する"],
+                answer: "ページの読み込みが完了したらmyFunctionを実行する"
+            },
+            {
+                question: "Monacaアプリでハードウェア機能を利用する準備が整ったことを検知する伝統的なイベントは何でしたか（現在は別の方法を推奨）？",
+                options: ["<code>deviceready</code>", "<code>hardwareready</code>", "<code>monacaready</code>", "<code>load</code>"],
+                answer: "<code>deviceready</code>"
+            },
+            {
+                question: "現在の講義で、ハードウェア機能へのアクセスを試みるために推奨されているイベントは何ですか？",
+                options: ["<code>load</code>", "<code>deviceready</code>", "<code>click</code>", "<code>DOMContentLoaded</code>"],
+                answer: "<code>load</code>"
+            },
+            {
+                question: "<code>addEventListener</code>の第一引数には何を指定しますか？",
+                options: ["イベント名（例: 'click', 'load'）", "実行したい関数名", "対象となるHTML要素", "オプション設定"],
+                answer: "イベント名（例: 'click', 'load'）"
+            },
+            {
+                question: "<code>addEventListener</code>の第二引数に指定する、イベント発生時に呼び出される関数のことを特に何と呼びますか？",
+                options: ["コールバック関数", "非同期関数", "コンストラクタ", "メソッド"],
+                answer: "コールバック関数"
+            },
+            // GPS・位置情報 (15問)
+            {
+                question: "GPSは何の略称ですか？",
+                options: ["Global Positioning System", "General Positioning Service", "Geolocation Pointing System", "Global Pointer Satellite"],
+                answer: "Global Positioning System"
+            },
+            {
+                question: "ブラウザのJavaScriptから位置情報機能にアクセスするために、どのオブジェクトを使用しますか？",
+                options: ["<code>navigator.geolocation</code>", "<code>window.gps</code>", "<code>document.location</code>", "<code>device.position</code>"],
+                answer: "<code>navigator.geolocation</code>"
+            },
+            {
+                question: "現在の位置情報を取得するためのメソッドは何ですか？",
+                options: ["<code>getCurrentPosition()</code>", "<code>watchPosition()</code>", "<code>fetchLocation()</code>", "<code>getLocation()</code>"],
+                answer: "<code>getCurrentPosition()</code>"
+            },
+            {
+                question: "<code>getCurrentPosition()</code>メソッドの第一引数には、何を指定しますか？",
+                options: ["位置情報の取得に成功したときに実行される関数", "位置情報の取得に失敗したときに実行される関数", "タイムアウト時間", "位置情報の精度"],
+                answer: "位置情報の取得に成功したときに実行される関数"
+            },
+            {
+                question: "<code>getCurrentPosition()</code>メソッドの第二引数には、何を指定しますか？",
+                options: ["位置情報の取得に失敗したときに実行される関数", "位置情報の取得に成功したときに実行される関数", "位置情報の更新間隔", "GPSの有効化フラグ"],
+                answer: "位置情報の取得に失敗したときに実行される関数"
+            },
+            {
+                question: "位置情報取得が成功した場合、コールバック関数に渡されるオブジェクトには何が含まれていますか？",
+                options: ["<code>coords</code>（座標情報）", "<code>error</code>（エラー情報）", "<code>timestamp</code>（タイムスタンプ）", "上記の両方（coordsとtimestamp）"],
+                answer: "上記の両方（coordsとtimestamp）"
+            },
+            {
+                question: "成功時のコールバック関数に渡される<code>position</code>オブジェクトから、緯度を取得するためのプロパティはどれですか？",
+                options: ["<code>position.coords.latitude</code>", "<code>position.latitude</code>", "<code>position.coords.lat</code>", "<code>position.lat</code>"],
+                answer: "<code>position.coords.latitude</code>"
+            },
+            {
+                question: "成功時のコールバック関数に渡される<code>position</code>オブジェクトから、経度を取得するためのプロパティはどれですか？",
+                options: ["<code>position.coords.longitude</code>", "<code>position.longitude</code>", "<code>position.coords.lon</code>", "<code>position.lon</code>"],
+                answer: "<code>position.coords.longitude</code>"
+            },
+            {
+                question: "緯度・経度の座標情報から、実際の住所（国、市、町など）に変換する処理を何と呼びますか？",
+                options: ["逆ジオコーディング", "ジオコーディング", "マッピング", "ロケーション変換"],
+                answer: "逆ジオコーディング"
+            },
+            {
+                question: "逆ジオコーディングを行うためには、一般的に何が必要ですか？",
+                options: ["外部のWeb API（サービスを提供しているサーバー）", "強力なCPU", "特別なハードウェア", "オフラインの地図データ"],
+                answer: "外部のWeb API（サービスを提供しているサーバー）"
+            },
+            {
+                question: "講義資料で紹介されている、逆ジオコーディングのためのサービス（OpenStreetMapベース）は何ですか？",
+                options: ["Nominatim", "Google Maps API", "Yahoo! Geocoder", "Geoapify"],
+                answer: "Nominatim"
+            },
+            {
+                question: "外部APIにリクエストを送り、レスポンスを受け取るための現代的なJavaScriptの機能は何ですか？",
+                options: ["<code>fetch()</code>", "<code>XMLHttpRequest()</code>", "<code>jQuery.ajax()</code>", "<code>axios()</code>"],
+                answer: "<code>fetch()</code>"
+            },
+            {
+                question: "<code>fetch</code>で受け取ったレスポンスをJSON形式からJavaScriptオブジェクトに変換するためのメソッドは何ですか？",
+                options: ["<code>.json()</code>", "<code>.text()</code>", "<code>.parse()</code>", "<code>.getObject()</code>"],
+                answer: "<code>.json()</code>"
+            },
+            {
+                question: "<code>fetch</code>のような非同期処理の結果を扱うために使われる構文は何ですか？",
+                options: ["<code>.then()</code>", "<code>.catch()</code>", "<code>async/await</code>", "上記すべて"],
+                answer: "上記すべて"
+            },
+            {
+                question: "位置情報APIは、実機のスマートフォンでないと動作しないことがありますか？",
+                options: ["はい、PCのブラウザでは動作しないか、不正確な場合があります", "いいえ、どんな環境でも常に正確に動作します", "エミュレータでのみ動作します", "サーバーサイドでのみ動作します"],
+                answer: "はい、PCのブラウザでは動作しないか、不正確な場合があります"
+            },
+            // カメラ (5問)
+            {
+                question: "ブラウザからデバイスのカメラやマイクにアクセスするための標準的なWeb APIは何ですか？",
+                options: ["<code>navigator.mediaDevices.getUserMedia()</code>", "<code>navigator.camera.getPicture()</code>", "<code>window.openCamera()</code>", "<code>device.media.capture()</code>"],
+                answer: "<code>navigator.mediaDevices.getUserMedia()</code>"
+            },
+            {
+                question: "<code>getUserMedia()</code> APIを利用することで、どのような機能が実装できますか？",
+                options: ["カメラ映像をリアルタイムで表示したり、写真を撮影したりする", "端末内の全ての写真にアクセスする", "カメラのハードウェア設定を変更する", "撮影した写真に自動でフィルタをかける"],
+                answer: "カメラ映像をリアルタイムで表示したり、写真を撮影したりする"
+            },
+            {
+                question: "（旧式の）Cordovaプラグインでカメラ機能を呼び出すための命令として紹介されていたものはどれですか（現在は非推奨）？",
+                options: ["<code>navigator.camera.getPicture</code>", "<code>navigator.mediaDevices.getUserMedia</code>", "<code>capture.image</code>", "<code>camera.takePhoto</code>"],
+                answer: "<code>navigator.camera.getPicture</code>"
+            },
+            {
+                question: "<code>getUserMedia()</code>を使用する際、ユーザーに対して何が表示されるのが一般的ですか？",
+                options: ["カメラへのアクセス許可を求めるプロンプト", "エラーメッセージ", "カメラアプリの選択画面", "何も表示されない"],
+                answer: "カメラへのアクセス許可を求めるプロンプト"
+            },
+            {
+                question: "Web標準のAPI（例：<code>getUserMedia</code>）を使用する主な利点は何ですか？",
+                options: ["特定のプラットフォーム（Monacaなど）に依存せず、幅広いブラウザで動作する可能性がある", "常にオフラインで動作する", "Cordovaプラグインより高速である", "開発コストが必ず低くなる"],
+                answer: "特定のプラットフォーム（Monacaなど）に依存せず、幅広いブラウザで動作する可能性がある"
+            },
+            // 加速度センサー・デバイスの向き (20問)
+            {
+                question: "モバイル端末の傾きや動きを検知するセンサーの総称は何ですか？",
+                options: ["加速度センサーやジャイロセンサー", "GPSセンサー", "光センサー", "近接センサー"],
+                answer: "加速度センサーやジャイロセンサー"
+            },
+            {
+                question: "加速度センサーが取得できる情報として正しいものはどれですか？",
+                options: ["x, y, zの3軸方向の加速度（傾き）", "端末の現在地の緯度経度", "周囲の明るさ", "端末の温度"],
+                answer: "x, y, zの3軸方向の加速度（傾き）"
+            },
+            {
+                question: "Web標準APIでデバイスの向き（傾き）に関する情報を取得するためにリッスンするイベントは何ですか？",
+                options: ["<code>deviceorientation</code>", "<code>acceleration</code>", "<code>motion</code>", "<code>tilt</code>"],
+                answer: "<code>deviceorientation</code>"
+            },
+            {
+                question: "<code>window.addEventListener('deviceorientation', handleOrientation);</code> というコードは何をしますか？",
+                options: ["デバイスの傾きが変化するたびにhandleOrientation関数を呼び出す", "デバイスがクリックされたらhandleOrientation関数を呼び出す", "デバイスの向きを固定する", "デバイスの向きをリセットする"],
+                answer: "デバイスの傾きが変化するたびにhandleOrientation関数を呼び出す"
+            },
+            {
+                question: "<code>deviceorientation</code>イベントで得られる、z軸周りの回転（方位磁石の向き）を示す値は何ですか？",
+                options: ["<code>alpha</code>", "<code>beta</code>", "<code>gamma</code>", "<code>delta</code>"],
+                answer: "<code>alpha</code>"
+            },
+            {
+                question: "<code>deviceorientation</code>イベントで得られる、x軸周りの回転（前後の傾き）を示す値は何ですか？",
+                options: ["<code>beta</code>", "<code>alpha</code>", "<code>gamma</code>", "<code>epsilon</code>"],
+                answer: "<code>beta</code>"
+            },
+            {
+                question: "<code>deviceorientation</code>イベントで得られる、y軸周りの回転（左右の傾き）を示す値は何ですか？",
+                options: ["<code>gamma</code>", "<code>alpha</code>", "<code>beta</code>", "<code>zeta</code>"],
+                answer: "<code>gamma</code>"
+            },
+            {
+                question: "（旧式の）Cordovaプラグインで加速度センサーの情報を取得する命令として紹介されていたものはどれですか（現在は非推奨）？",
+                options: ["<code>navigator.accelerometer.getCurrentAcceleration</code>", "<code>window.getMotion</code>", "<code>device.orientation.get</code>", "<code>sensor.getAcceleration</code>"],
+                answer: "<code>navigator.accelerometer.getCurrentAcceleration</code>"
+            },
+            {
+                question: "<code>deviceorientation</code>イベントは、すべてのPCブラウザで利用できますか？",
+                options: ["いいえ、主に加速度センサーを持つモバイルデバイスのブラウザで利用できます", "はい、すべてのブラウザで完全にサポートされています", "PCではマウスの動きで代用されます", "キーボードの矢印キーでシミュレートできます"],
+                answer: "いいえ、主に加速度センサーを持つモバイルデバイスのブラウザで利用できます"
+            },
+            {
+                question: "デバイスの傾きに応じて画面上のオブジェクトを動かすには、取得したセンサーの値を何に反映させますか？",
+                options: ["DOM要素のCSSプロパティ（例: `style.left`）", "HTMLの属性値", "JavaScriptの変数", "コンソールログ"],
+                answer: "DOM要素のCSSプロパティ（例: `style.left`）"
+            },
+            {
+                question: "<code>const x = event.gamma * -10;</code> このコードは何をしようとしていますか？",
+                options: ["左右の傾き（gamma値）に-10を掛けて、移動量を計算している", "前後の傾きを計算している", "方角を計算している", "絶対的な位置を計算している"],
+                answer: "左右の傾き（gamma値）に-10を掛けて、移動量を計算している"
+            },
+            {
+                question: "<code>document.getElementById('target').style.left = x + 'px';</code> は何を行っていますか？",
+                options: ["idが'target'の要素の左からの位置を、変数xの値（ピクセル単位）に設定している", "要素の幅をxピクセルに設定している", "要素のテキストをxに設定している", "要素の左側にxというクラスを追加している"],
+                answer: "idが'target'の要素の左からの位置を、変数xの値（ピクセル単位）に設定している"
+            },
+            {
+                question: "<code>deviceorientation</code>イベントの利用には、ユーザーの許可が必要な場合がありますか？",
+                options: ["はい、ブラウザやOSによってはモーションセンサーへのアクセス許可が必要です", "いいえ、許可は一切不要です", "GPS利用時のみ必要です", "カメラ利用時のみ必要です"],
+                answer: "はい、ブラウザやOSによってはモーションセンサーへのアクセス許可が必要です"
+            },
+             {
+                question: "Web APIを通じてハードウェア機能を利用する際、最初に起動した直後にAPIを呼び出すとエラーになることがあります。なぜですか？",
+                options: ["デバイスの準備が整う前にAPI呼び出しが実行されてしまうため", "APIの呼び出し方が間違っているため", "インターネットに接続されていないため", "APIが有料だから"],
+                answer: "デバイスの準備が整う前にAPI呼び出しが実行されてしまうため"
+            },
+             {
+                question: "ハードウェアAPIの起動時エラーを回避するための一つの方法はどれですか？",
+                options: ["ユーザーがボタンをクリックした時にAPIを呼び出すようにする", "APIの呼び出しを10秒遅らせる", "エラーを無視するように設定する", "ページを再読み込みする"],
+                answer: "ユーザーがボタンをクリックした時にAPIを呼び出すようにする"
+            },
+            {
+                question: "JSONとは何の略称ですか？",
+                options: ["JavaScript Object Notation", "Java Standard Object Naming", "JavaScript Ordered Network", "Joint Source Open Network"],
+                answer: "JavaScript Object Notation"
+            },
+            {
+                question: "外部APIから取得したJSON形式のデータは、プログラムで扱いやすいように通常どのような形式に変換しますか？",
+                options: ["JavaScriptオブジェクト", "配列", "文字列", "数値"],
+                answer: "JavaScriptオブジェクト"
+            },
+            {
+                question: "<code>navigator.geolocation.getCurrentPosition</code>の`onError`コールバック関数に渡されるエラーオブジェクトの主なプロパティは何ですか？",
+                options: ["<code>code</code> と <code>message</code>", "<code>status</code> と <code>text</code>", "<code>error</code> と <code>description</code>", "<code>id</code> と <code>value</code>"],
+                answer: "<code>code</code> と <code>message</code>"
+            },
+            {
+                question: "デバイスの傾きを取得する<code>deviceorientation</code>イベントのコールバック関数に渡される`event`オブジェクトの<code>absolute</code>プロパティは何を示しますか？",
+                options: ["傾きの値が地球の座標系に基づいているか(true)否(false)か", "傾きが絶対値であることを示す", "傾きがラジアン単位であることを示す", "センサーが正常に動作しているかを示す"],
+                answer: "傾きの値が地球の座標系に基づいているか(true)否(false)か"
+            },
+            {
+                question: "ユーザーのプライバシー保護の観点から、位置情報やカメラ、マイクなどのデバイス機能にアクセスするAPIを使用する際に最も重要なことは何ですか？",
+                options: ["使用前に必ずユーザーからの明示的な許可を得ること", "HTTPS経由でページを配信すること", "APIキーを秘密に保つこと", "上記すべて"],
+                answer: "上記すべて"
+            }
+        ];
+
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        const totalQuestions = quizData.length;
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function updateScore() {
+            const correctCountElem = document.getElementById('correct-count');
+            const totalCountElem = document.getElementById('total-count');
+            const accuracyElem = document.getElementById('accuracy');
+
+            correctCountElem.textContent = correctAnswers;
+            totalCountElem.textContent = totalQuestions;
+            
+            const accuracy = answeredQuestions > 0 ? (correctAnswers / answeredQuestions * 100).toFixed(1) : 0;
+            accuracyElem.textContent = accuracy;
+        }
+
+        function checkAnswer(e, correctAnswer) {
+            const selectedButton = e.target.closest('.option');
+            if (!selectedButton) return;
+
+            const quizItem = selectedButton.closest('.quiz-item');
+            
+            if (quizItem.classList.contains('answered')) {
+                return;
+            }
+            
+            quizItem.classList.add('answered');
+            answeredQuestions++;
+
+            const options = quizItem.querySelectorAll('.option');
+            const selectedAnswer = selectedButton.innerHTML;
+
+            let isCorrect = selectedAnswer === correctAnswer;
+            const allOptions = ["<code>.then()</code>", "<code>.catch()</code>", "<code>async/await</code>", "上記すべて"];
+            const privacyOptions = ["使用前に必ずユーザーからの明示的な許可を得ること", "HTTPS経由でページを配信すること", "APIキーを秘密に保つこと", "上記すべて"];
+
+            if (correctAnswer === "上記すべて" && allOptions.includes(selectedAnswer)) {
+                 isCorrect = true;
+            } else if (correctAnswer === "上記すべて" && privacyOptions.includes(selectedAnswer)) {
+                isCorrect = true;
+            }
+
+
+            if (isCorrect) {
+                selectedButton.classList.add('correct');
+                correctAnswers++;
+            } else {
+                selectedButton.classList.add('incorrect');
+                options.forEach(option => {
+                    if (option.innerHTML === correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                    if (correctAnswer === "上記すべて" && allOptions.includes(option.innerHTML)) {
+                        option.classList.add('correct');
+                    } else if (correctAnswer === "上記すべて" && privacyOptions.includes(option.innerHTML)) {
+                        option.classList.add('correct');
+                    }
+                });
+            }
+            
+            updateScore();
+        }
+
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            
+            shuffleArray(quizData);
+
+            quizData.forEach((quiz, index) => {
+                const quizItemDiv = document.createElement('div');
+                quizItemDiv.className = 'quiz-item';
+
+                const questionNumber = document.createElement('p');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `問題 ${index + 1}`;
+                quizItemDiv.appendChild(questionNumber);
+
+                const questionText = document.createElement('h3');
+                questionText.className = 'question-text';
+                questionText.innerHTML = quiz.question; 
+                quizItemDiv.appendChild(questionText);
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'options-container';
+
+                const shuffledOptions = [...quiz.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(optionText => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option';
+                    optionButton.innerHTML = optionText;
+                    optionButton.addEventListener('click', (e) => checkAnswer(e, quiz.answer));
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+                quizItemDiv.appendChild(optionsContainer);
+                quizContainer.appendChild(quizItemDiv);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            updateScore();
+        });
+    </script>
+</body>
+</html>

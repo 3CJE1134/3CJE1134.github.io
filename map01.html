@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 第1週 クイズ</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f9;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --accent-color: #007bff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #score-board {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: 1px solid var(--border-color);
+        }
+
+        #score-board h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--accent-color);
+        }
+
+        #score-board p {
+            margin: 5px 0 0;
+            font-size: 1em;
+        }
+
+        .quiz-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+
+        .quiz-item .question-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .quiz-item .question-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        /* 問題文や選択肢に含まれるコード片のスタイル */
+        .quiz-item code {
+            background-color: #e9ecef;
+            padding: 0.2em 0.4em;
+            margin: 0;
+            font-size: 85%;
+            border-radius: 3px;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option:hover:not(:disabled) {
+            background-color: #f8f9fa;
+            border-color: #c8ced3;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+        }
+
+        /* 回答後のスタイル */
+        .quiz-item.answered .option {
+            pointer-events: none; /* クリックイベントを無効化 */
+        }
+        
+        .option.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header id="score-board">
+            <h2>スコア</h2>
+            <p>正答数: <span id="correct-count">0</span> / <span id="total-count">50</span> | 正答率: <span id="accuracy">0.0</span>%</p>
+        </header>
+
+        <main id="quiz-container">
+            <!-- クイズはここにJavaScriptで生成されます -->
+        </main>
+    </div>
+
+    <script>
+        const quizData = [
+            // モバイルアプリ概論 (7問)
+            {
+                question: "スマートフォンなどが、ネットワークの末端として情報を処理し、ネットワークを終端する機能を持つ機器の総称は何ですか？",
+                options: ["モバイル端末", "サーバー", "ルーター", "モデム"],
+                answer: "モバイル端末"
+            },
+            {
+                question: "2016年以降、スマートフォンが主要なデジタルプラットフォームとなり、その処理性能やソフトウェア機能が向上した背景から、重要性が増している開発分野は何ですか？",
+                options: ["モバイルアプリ開発", "デスクトップアプリ開発", "汎用機システム開発", "組込みシステム開発"],
+                answer: "モバイルアプリ開発"
+            },
+            {
+                question: "世界のモバイル向けアプリ市場規模の全体的な傾向として正しいものはどれですか？",
+                options: ["拡大傾向にある", "縮小傾向にある", "横ばいである", "情報がない"],
+                answer: "拡大傾向にある"
+            },
+            {
+                question: "モバイル端末に搭載されている様々なアプリケーションの基盤となる、最も基本的なソフトウェアは何ですか？",
+                options: ["OS (Operating System)", "API", "ミドルウェア", "GUI"],
+                answer: "OS (Operating System)"
+            },
+            {
+                question: "同じOSとそのバージョンであれば、ハードウェアの機種が異なっても同じアプリが実行できるのは、何によって保障されていますか？",
+                options: ["OS", "CPU", "メモリ", "SIMカード"],
+                answer: "OS"
+            },
+            {
+                question: "アプリ開発において、OSが提供する機能やハードウェアの機能を呼び出すためのインターフェースを何と呼びますか？",
+                options: ["API (Application Programming Interface)", "GUI (Graphical User Interface)", "CLI (Command Line Interface)", "IDE (Integrated Development Environment)"],
+                answer: "API (Application Programming Interface)"
+            },
+            {
+                question: "ゲーム、学習、健康管理、SNSなど、今後も成長が見込まれるモバイルアプリケーションの分野として、講義資料で挙げられていないものはどれですか？",
+                options: ["宇宙開発", "ゲーム", "学習・翻訳", "健康管理"],
+                answer: "宇宙開発"
+            },
+            // スマートフォン・ハードウェア (8問)
+            {
+                question: "スマートフォンのシステム構成において、物理的な実体を持つ電子回路や部品のことを何と呼びますか？",
+                options: ["ハードウェア", "ソフトウェア", "ファームウェア", "ミドルウェア"],
+                answer: "ハードウェア"
+            },
+            {
+                question: "スマートフォンのハードウェアに含まれないものは次のうちどれですか？",
+                options: ["Webブラウザ", "CPU", "メモリ", "カメラ"],
+                answer: "Webブラウザ"
+            },
+            {
+                question: "おサイフケータイなどで利用される、近距離無線通信技術を用いた非接触ICチップの技術規格の一つは何ですか？",
+                options: ["FeliCa", "Bluetooth", "Wi-Fi", "GPS"],
+                answer: "FeliCa"
+            },
+            {
+                question: "スマートフォンの位置情報を特定するために使用される主な技術は何ですか？",
+                options: ["GPS", "ジャイロセンサ", "加速度センサ", "NFC"],
+                answer: "GPS"
+            },
+            {
+                question: "スマートフォンのソフトウェア構成において、ハードウェアとアプリケーションソフトウェアの中間に位置し、基本的な機能を提供するソフトウェア層を何と呼びますか？",
+                options: ["OS (Operating System)", "アプリケーション", "デバイスドライバ", "API"],
+                answer: "OS (Operating System)"
+            },
+            {
+                question: "ソフトウェア開発を効率化するために提供される、特定の機能を持つプログラム部品の集まりを何と呼びますか？",
+                options: ["ライブラリやフレームワーク", "コンパイラ", "デバッガ", "エディタ"],
+                answer: "ライブラリやフレームワーク"
+            },
+            {
+                question: "スマートフォンの画面の向きや動きを検知するために使われるセンサはどれですか？",
+                options: ["ジャイロセンサ", "照度センサ", "気圧センサ", "GPS受信機"],
+                answer: "ジャイロセンサ"
+            },
+            {
+                question: "OSとアプリケーションの間に位置し、アプリ開発でよく使われる機能を提供するソフトウェアを何と呼びますか？",
+                options: ["ミドルウェア", "ハードウェア", "カーネル", "シェル"],
+                answer: "ミドルウェア"
+            },
+            // アプリ種別 (15問)
+            {
+                question: "AndroidやiPhoneなど、特定のOS（プラットフォーム）専用に開発されたアプリケーションを何と呼びますか？",
+                options: ["ネイティブアプリ", "Webアプリ", "ハイブリッドアプリ", "プログレッシブWebアプリ"],
+                answer: "ネイティブアプリ"
+            },
+            {
+                question: "Webブラウザ上で動作し、インストールの必要がないアプリケーションを何と呼びますか？",
+                options: ["Webアプリ", "ネイティブアプリ", "デスクトップアプリ", "コマンドラインアプリ"],
+                answer: "Webアプリ"
+            },
+            {
+                question: "ネイティブアプリとWebアプリの両方の特徴を併せ持ち、Web技術で開発しつつインストールして使用するアプリは何ですか？",
+                options: ["ハイブリッドアプリ", "ピュアWebアプリ", "リッチクライアントアプリ", "ガジェットアプリ"],
+                answer: "ハイブリッドアプリ"
+            },
+            {
+                question: "ネイティブアプリの最大の長所として適切なものはどれですか？",
+                options: ["デバイスの機能を最大限に活用でき、動作が高速", "どの端末でも同じように動作する", "開発コストが最も低い", "アプリストアの審査が不要"],
+                answer: "デバイスの機能を最大限に活用でき、動作が高速"
+            },
+            {
+                question: "Webアプリの長所として適切なものはどれですか？",
+                options: ["インストール不要で、URLにアクセスすればすぐに利用できる", "オフラインでも全ての機能が使える", "動作が非常に高速である", "カメラやGPSを自由に利用できる"],
+                answer: "インストール不要で、URLにアクセスすればすぐに利用できる"
+            },
+            {
+                question: "ハイブリッドアプリの長所として適切なものはどれですか？",
+                options: ["一つのコードでiOSとAndroidの両方に対応できる（ワンソース・マルチユース）", "ネイティブアプリよりも高速に動作する", "インターネット接続が一切不要である", "開発の自由度が最も高い"],
+                answer: "一つのコードでiOSとAndroidの両方に対応できる（ワンソース・マルチユース）"
+            },
+            {
+                question: "ネイティブアプリの短所として適切なものはどれですか？",
+                options: ["OSごとに開発言語や環境が異なり、開発コストが高くなる", "インターネット接続が常に必要である", "動作が遅い", "デバイスの機能を使えない"],
+                answer: "OSごとに開発言語や環境が異なり、開発コストが高くなる"
+            },
+            {
+                question: "Webアプリの短所として適切なものはどれですか？",
+                options: ["ネイティブアプリに比べて動作が遅く、デバイス機能の利用に制限がある", "インストールに時間がかかる", "アプリストアの審査が厳しい", "OSのアップデートに影響されやすい"],
+                answer: "ネイティブアプリに比べて動作が遅く、デバイス機能の利用に制限がある"
+            },
+            {
+                question: "ハイブリッドアプリの短所として適切なものはどれですか？",
+                options: ["ネイティブアプリより動作が重くなる傾向がある", "Webブラウザがないと動作しない", "OSの機能を全く利用できない", "単一のOSでしか動作しない"],
+                answer: "ネイティブアプリより動作が重くなる傾向がある"
+            },
+            {
+                question: "「App Store」や「Google Play」からダウンロードしてインストールする必要があるアプリの種類は主にどれですか？",
+                options: ["ネイティブアプリとハイブリッドアプリ", "Webアプリのみ", "全ての種類のアプリ", "ハイブリッドアプリのみ"],
+                answer: "ネイティブアプリとハイブリッドアプリ"
+            },
+            {
+                question: "アプリの公開や更新にストアの審査が不要で、自由度が高いのはどの種類のアプリですか？",
+                options: ["Webアプリ", "ネイティブアプリ", "ハイブリッドアプリ", "OS標準アプリ"],
+                answer: "Webアプリ"
+            },
+            {
+                question: "ハイブリッドアプリがWebページの内容を表示するために内部的に利用している、OSに組み込まれたソフトウェアコンポーネントは何ですか？",
+                options: ["WebView", "Web Server", "Web Socket", "Web Assembly"],
+                answer: "WebView"
+            },
+            {
+                question: "「オフラインで利用できる」「起動や反応が早い」という特徴を持つのは、一般的にどのアプリですか？",
+                options: ["ネイティブアプリ", "Webアプリ", "クラウドアプリ", "SaaS"],
+                answer: "ネイティブアプリ"
+            },
+            {
+                question: "「マルチプラットフォーム対応」という点で最も優れているのはどのアプリですか？",
+                options: ["Webアプリ", "ネイティブアプリ", "システムアプリ", "ファームウェア"],
+                answer: "Webアプリ"
+            },
+             {
+                question: "この授業で主に使用するHTML, CSS, JavaScriptは、どの種類のアプリ開発で中心的に使われる技術ですか？",
+                options: ["Webアプリとハイブリッドアプリ", "ネイティブアプリのみ", "OSの開発", "組込みシステムの開発"],
+                answer: "Webアプリとハイブリッドアプリ"
+            },
+            // クロスプラットフォーム (5問)
+            {
+                question: "1つのソースコードから、iOSやAndroidなど複数のプラットフォームで動作するアプリを開発する技術や環境の総称を何と呼びますか？",
+                options: ["クロスプラットフォーム", "ネイティブプラットフォーム", "シングルプラットフォーム", "ハードウェアプラットフォーム"],
+                answer: "クロスプラットフォーム"
+            },
+            {
+                question: "クロスプラットフォーム開発の主な目的は何ですか？",
+                options: ["開発コストと期間を削減すること", "アプリの処理速度を極限まで高めること", "特定のOSの最新機能をいち早く利用すること", "オフライン機能を強化すること"],
+                answer: "開発コストと期間を削減すること"
+            },
+            {
+                question: "AndroidとiPhoneの両方に対応するアプリを別々に開発する場合の大きな問題点は何ですか？",
+                options: ["教育コストや人材コストが増大する", "アプリのストア申請ができない", "ユーザー数が必ず半減する", "セキュリティが脆弱になる"],
+                answer: "教育コストや人材コストが増大する"
+            },
+            {
+                question: "ハイブリッドアプリ開発用のクロスプラットフォーム環境として、講義資料で紹介されているものはどれですか？",
+                options: ["Monaca", "Xcode", "Android Studio", "Visual Studio"],
+                answer: "Monaca"
+            },
+            {
+                question: "この授業で扱うMonacaが基盤としている、オープンソースのハイブリッドアプリ開発フレームワークは何ですか？",
+                options: ["Apache Cordova", "React Native", "Flutter", "Xamarin"],
+                answer: "Apache Cordova"
+            },
+            // HTML基礎 (8問)
+            {
+                question: "HTMLとは、何の略称ですか？",
+                options: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyperlink and Text Management Language", "Home Tool Markup Language"],
+                answer: "Hyper Text Markup Language"
+            },
+            {
+                question: "Webページの構造を定義するために使われる、<code>&lt;p&gt;</code> や <code>&lt;h1&gt;</code> のような文字列を何と呼びますか？",
+                options: ["タグ", "スクリプト", "コマンド", "プロパティ"],
+                answer: "タグ"
+            },
+            {
+                question: "HTML文書がHTML5で記述されていることを宣言するために、ファイルの先頭に記述するものはどれですか？",
+                options: ["<code>&lt;!DOCTYPE html&gt;</code>", "<code>&lt;html version='5'&gt;</code>", "<code>&lt;head&gt;HTML5&lt;/head&gt;</code>", "<code>&lt;meta charset='html5'&gt;</code>"],
+                answer: "<code>&lt;!DOCTYPE html&gt;</code>"
+            },
+            {
+                question: "HTML文書全体を囲むために使用されるタグはどれですか？",
+                options: ["<code>&lt;html&gt;</code>", "<code>&lt;body&gt;</code>", "<code>&lt;webpage&gt;</code>", "<code>&lt;document&gt;</code>"],
+                answer: "<code>&lt;html&gt;</code>"
+            },
+            {
+                question: "Webページのタイトルや文字コード指定など、ブラウザには直接表示されないヘッダ情報を記述する領域はどれですか？",
+                options: ["<code>&lt;head&gt;</code>", "<code>&lt;header&gt;</code>", "<code>&lt;info&gt;</code>", "<code>&lt;meta&gt;</code>"],
+                answer: "<code>&lt;head&gt;</code>"
+            },
+            {
+                question: "Webページに実際に表示されるコンテンツ（文章、画像など）を記述する領域はどれですか？",
+                options: ["<code>&lt;body&gt;</code>", "<code>&lt;main&gt;</code>", "<code>&lt;content&gt;</code>", "<code>&lt;display&gt;</code>"],
+                answer: "<code>&lt;body&gt;</code>"
+            },
+            {
+                question: "HTMLはプログラミング言語ですか、それともマークアップ言語ですか？",
+                options: ["マークアップ言語", "プログラミング言語", "スクリプト言語", "クエリ言語"],
+                answer: "マークアップ言語"
+            },
+            {
+                question: "HTML要素の開始タグと終了タグのペアで、<code>&lt;p&gt;こんにちは&lt;/p&gt;</code> のようにコンテンツを囲むのが基本ですが、終了タグが不要なタグ（例：<code>&lt;br&gt;</code>）を何と呼びますか？",
+                options: ["空要素 (empty element)", "単独要素", "開始要素", "インライン要素"],
+                answer: "空要素 (empty element)"
+            },
+            // JavaScript基礎 (7問)
+            {
+                question: "HTMLだけでは静的な表示しかできませんが、Webページに動きや対話性（インタラクティブ性）を加えるために使われるプログラミング言語は何ですか？",
+                options: ["JavaScript", "HTML", "CSS", "Python"],
+                answer: "JavaScript"
+            },
+            {
+                question: "JavaScriptのコードは、主にどこで実行されますか？",
+                options: ["クライアント（Webブラウザ）", "Webサーバー", "データベースサーバー", "コンパイラの中"],
+                answer: "クライアント（Webブラウザ）"
+            },
+            {
+                question: "HTML文書内にJavaScriptを記述する際に使用するタグはどれですか？",
+                options: ["<code>&lt;script&gt;</code>", "<code>&lt;javascript&gt;</code>", "<code>&lt;code&gt;</code>", "<code>&lt;style&gt;</code>"],
+                answer: "<code>&lt;script&gt;</code>"
+            },
+            {
+                question: "JavaScriptで、ブラウザに小さなポップアップウィンドウ（アラートダイアログ）を表示してメッセージを伝えるための命令はどれですか？",
+                options: ["<code>alert()</code>", "<code>prompt()</code>", "<code>console.log()</code>", "<code>document.write()</code>"],
+                answer: "<code>alert()</code>"
+            },
+            {
+                question: "JavaScriptの <code>alert('こんにちは');</code> というコードの、<code>'こんにちは'</code> の部分は何と呼ばれますか？",
+                options: ["文字列リテラル", "変数", "関数", "コメント"],
+                answer: "文字列リテラル"
+            },
+            {
+                question: "Webページの見た目・デザインを定義する言語はCSSですが、HTML、CSS、JavaScriptの3つのうち、Webページの「振る舞い・動作」を担当するのはどれですか？",
+                options: ["JavaScript", "HTML", "CSS", "3つすべて"],
+                answer: "JavaScript"
+            },
+            {
+                question: "PHPなどの言語が主にWebサーバーで実行されるのに対し、JavaScriptが主にWebブラウザで実行されることから、JavaScriptはどのような言語と呼ばれますか？",
+                options: ["クライアントサイド・スクリプト言語", "サーバーサイド・スクリプト言語", "コンパイル言語", "マークアップ言語"],
+                answer: "クライアントサイド・スクリプト言語"
+            }
+        ];
+
+        // グローバル変数
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        const totalQuestions = quizData.length;
+
+        // 配列をシャッフルする関数（Fisher-Yatesアルゴリズム）
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // スコアを更新する関数
+        function updateScore() {
+            const correctCountElem = document.getElementById('correct-count');
+            const totalCountElem = document.getElementById('total-count');
+            const accuracyElem = document.getElementById('accuracy');
+
+            correctCountElem.textContent = correctAnswers;
+            totalCountElem.textContent = totalQuestions;
+            
+            const accuracy = totalQuestions > 0 ? (correctAnswers / answeredQuestions * 100).toFixed(1) : 0;
+            accuracyElem.textContent = answeredQuestions > 0 ? accuracy : "0.0";
+        }
+
+        // 回答をチェックする関数
+        function checkAnswer(e, correctAnswer) {
+            const selectedButton = e.target;
+            const quizItem = selectedButton.closest('.quiz-item');
+            
+            // 既に回答済みの場合は何もしない
+            if (quizItem.classList.contains('answered')) {
+                return;
+            }
+            
+            quizItem.classList.add('answered');
+            answeredQuestions++;
+
+            const options = quizItem.querySelectorAll('.option');
+            const selectedAnswer = selectedButton.innerHTML; // innerHTMLで取得し、<code>タグ等も比較対象にする
+
+            if (selectedAnswer === correctAnswer) {
+                selectedButton.classList.add('correct');
+                correctAnswers++;
+            } else {
+                selectedButton.classList.add('incorrect');
+                options.forEach(option => {
+                    if (option.innerHTML === correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                });
+            }
+            
+            updateScore();
+        }
+
+        // クイズを描画する関数
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            
+            // 問題をシャッフル
+            shuffleArray(quizData);
+
+            quizData.forEach((quiz, index) => {
+                // 1. quiz-itemコンテナを作成
+                const quizItemDiv = document.createElement('div');
+                quizItemDiv.className = 'quiz-item';
+
+                // 2. 問題番号を作成
+                const questionNumber = document.createElement('p');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `問題 ${index + 1}`;
+                quizItemDiv.appendChild(questionNumber);
+
+                // 3. 問題文を作成
+                const questionText = document.createElement('h3');
+                questionText.className = 'question-text';
+                // HTMLタグを含む可能性のある文字列を安全に挿入
+                // innerHTMLを使い、手動でエスケープする代わりに、textContentで安全に扱える形を推奨するが
+                // `<code>`タグのスタイルを適用するためにinnerHTMLを使用。データソースは信頼できるものと仮定。
+                // 外部からの入力でこれをやると危険。今回は内部データなので許容。
+                questionText.innerHTML = quiz.question; 
+                quizItemDiv.appendChild(questionText);
+                
+                // 4. 選択肢コンテナを作成
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'options-container';
+
+                // 選択肢をシャッフル
+                const shuffledOptions = [...quiz.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(optionText => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option';
+                    optionButton.innerHTML = optionText; // `<code>`タグを解釈させるため
+                    optionButton.addEventListener('click', (e) => checkAnswer(e, quiz.answer));
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+                quizItemDiv.appendChild(optionsContainer);
+                quizContainer.appendChild(quizItemDiv);
+            });
+        }
+        
+        // DOMが読み込まれたらクイズを開始
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            updateScore();
+        });
+
+    </script>
+</body>
+</html>

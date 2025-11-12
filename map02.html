@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>モバイルアプリケーション開発 第2週 クイズ</title>
+    <style>
+        :root {
+            --primary-bg: #f4f7f9;
+            --text-color: #333;
+            --card-bg: #ffffff;
+            --border-color: #e0e0e0;
+            --shadow-color: rgba(0, 0, 0, 0.08);
+            --correct-bg: #d4edda;
+            --correct-border: #c3e6cb;
+            --correct-text: #155724;
+            --incorrect-bg: #f8d7da;
+            --incorrect-border: #f5c6cb;
+            --incorrect-text: #721c24;
+            --accent-color: #007bff;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--primary-bg);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        #score-board {
+            background-color: var(--card-bg);
+            border-radius: 8px;
+            padding: 15px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+            text-align: center;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            border: 1px solid var(--border-color);
+        }
+
+        #score-board h2 {
+            margin: 0;
+            font-size: 1.5em;
+            color: var(--accent-color);
+        }
+
+        #score-board p {
+            margin: 5px 0 0;
+            font-size: 1em;
+        }
+
+        .quiz-item {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 4px var(--shadow-color);
+        }
+
+        .quiz-item .question-number {
+            font-weight: bold;
+            font-size: 1.2em;
+            color: var(--accent-color);
+            margin-bottom: 10px;
+        }
+
+        .quiz-item .question-text {
+            font-size: 1.1em;
+            margin-bottom: 20px;
+            font-weight: 500;
+        }
+        
+        .quiz-item code {
+            background-color: #e9ecef;
+            padding: 0.2em 0.4em;
+            margin: 0;
+            font-size: 85%;
+            border-radius: 3px;
+            font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+        }
+
+        .options-container {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option {
+            display: block;
+            width: 100%;
+            padding: 15px;
+            font-size: 1em;
+            text-align: left;
+            background-color: #fff;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.2s, border-color 0.2s;
+        }
+
+        .option:hover:not(:disabled) {
+            background-color: #f8f9fa;
+            border-color: #c8ced3;
+        }
+
+        .option:disabled {
+            cursor: not-allowed;
+        }
+
+        .quiz-item.answered .option {
+            pointer-events: none;
+        }
+        
+        .option.correct {
+            background-color: var(--correct-bg);
+            border-color: var(--correct-border);
+            color: var(--correct-text);
+            font-weight: bold;
+        }
+
+        .option.incorrect {
+            background-color: var(--incorrect-bg);
+            border-color: var(--incorrect-border);
+            color: var(--incorrect-text);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header id="score-board">
+            <h2>スコア</h2>
+            <p>正答数: <span id="correct-count">0</span> / <span id="total-count">50</span> | 正答率: <span id="accuracy">0.0</span>%</p>
+        </header>
+
+        <main id="quiz-container">
+            <!-- クイズはここにJavaScriptで生成されます -->
+        </main>
+    </div>
+
+    <script>
+        const quizData = [
+            // HTML基礎 (25問)
+            {
+                question: "Webページ上で文章の「見出し」や「段落」といった構造を定義するために使われる言語は何ですか？",
+                options: ["HTML", "CSS", "JavaScript", "Python"],
+                answer: "HTML"
+            },
+            {
+                question: "HTMLで文章のひとつの段落を示すために一般的に使われるタグはどれですか？",
+                options: ["<code>&lt;p&gt;</code>", "<code>&lt;div&gt;</code>", "<code>&lt;span&gt;</code>", "<code>&lt;paragraph&gt;</code>"],
+                answer: "<code>&lt;p&gt;</code>"
+            },
+            {
+                question: "HTML文書の中で最も重要で大きな見出しを表すタグはどれですか？",
+                options: ["<code>&lt;h1&gt;</code>", "<code>&lt;h6&gt;</code>", "<code>&lt;head&gt;</code>", "<code>&lt;title&gt;</code>"],
+                answer: "<code>&lt;h1&gt;</code>"
+            },
+            {
+                question: "HTMLのタグは、基本的に何と何の一対で構成されますか？",
+                options: ["開始タグと終了タグ", "上タグと下タグ", "ヘッダタグとフッタタグ", "オープンタグとクローズタグ"],
+                answer: "開始タグと終了タグ"
+            },
+            {
+                question: "<code>&lt;p&gt;テキスト&lt;/p&gt;</code> というコード全体、つまり開始タグ、コンテンツ、終了タグを合わせたものを何と呼びますか？",
+                options: ["要素 (Element)", "属性 (Attribute)", "値 (Value)", "命令 (Command)"],
+                answer: "要素 (Element)"
+            },
+            {
+                question: "<code>&lt;p&gt;テキスト&lt;/p&gt;</code> の中の「テキスト」の部分を何と呼びますか？",
+                options: ["コンテンツ (Content)", "プロパティ (Property)", "パラメータ (Parameter)", "データ (Data)"],
+                answer: "コンテンツ (Content)"
+            },
+            {
+                question: "<code>&lt;br&gt;</code>や<code>&lt;img&gt;</code>のように、終了タグを必要としないHTMLタグを何と呼びますか？",
+                options: ["空要素 (Empty Element)", "単独要素 (Single Element)", "不完全要素 (Incomplete Element)", "特殊要素 (Special Element)"],
+                answer: "空要素 (Empty Element)"
+            },
+            {
+                question: "HTML文書内で強制的に改行を入れたい場合に使用するタグはどれですか？",
+                options: ["<code>&lt;br&gt;</code>", "<code>&lt;lb&gt;</code>", "<code>&lt;newline&gt;</code>", "<code>&lt;hr&gt;</code>"],
+                answer: "<code>&lt;br&gt;</code>"
+            },
+            {
+                question: "テキストを太字にして重要性を強調するために使われる、意味的なタグはどれですか？",
+                options: ["<code>&lt;strong&gt;</code>", "<code>&lt;b&gt;</code>", "<code>&lt;bold&gt;</code>", "<code>&lt;em&gt;</code>"],
+                answer: "<code>&lt;strong&gt;</code>"
+            },
+            {
+                question: "テキストに下線を引くために使われるタグはどれですか？",
+                options: ["<code>&lt;u&gt;</code>", "<code>&lt;underline&gt;</code>", "<code>&lt;i&gt;</code>", "<code>&lt;line&gt;</code>"],
+                answer: "<code>&lt;u&gt;</code>"
+            },
+            {
+                question: "テキストを斜体（イタリック）にするために使われるタグはどれですか？",
+                options: ["<code>&lt;i&gt;</code>", "<code>&lt;em&gt;</code>", "<code>&lt;italic&gt;</code>", "<code>&lt;slant&gt;</code>"],
+                answer: "<code>&lt;i&gt;</code>"
+            },
+            {
+                question: "他のWebページへのハイパーリンクを作成するためのタグはどれですか？",
+                options: ["<code>&lt;a&gt;</code>", "<code>&lt;link&gt;</code>", "<code>&lt;href&gt;</code>", "<code>&lt;http&gt;</code>"],
+                answer: "<code>&lt;a&gt;</code>"
+            },
+            {
+                question: "<code>&lt;a&gt;</code> タグにおいて、リンク先のURLを指定するための属性は何ですか？",
+                options: ["<code>href</code>", "<code>src</code>", "<code>link</code>", "<code>url</code>"],
+                answer: "<code>href</code>"
+            },
+            {
+                question: "Webページに画像を表示するために使用するタグはどれですか？",
+                options: ["<code>&lt;img&gt;</code>", "<code>&lt;image&gt;</code>", "<code>&lt;pic&gt;</code>", "<code>&lt;picture&gt;</code>"],
+                answer: "<code>&lt;img&gt;</code>"
+            },
+            {
+                question: "<code>&lt;img&gt;</code> タグにおいて、表示する画像のファイルパスやURLを指定する属性は何ですか？",
+                options: ["<code>src</code>", "<code>href</code>", "<code>source</code>", "<code>path</code>"],
+                answer: "<code>src</code>"
+            },
+            {
+                question: "<code>&lt;img&gt;</code> タグにおいて、何らかの理由で画像が表示されない場合に代わりに表示されるテキストを指定する属性は何ですか？",
+                options: ["<code>alt</code>", "<code>title</code>", "<code>text</code>", "<code>description</code>"],
+                answer: "<code>alt</code>"
+            },
+            {
+                question: "HTML文書の中で、実際にブラウザの画面に表示されるコンテンツ全体を囲むためのタグはどれですか？",
+                options: ["<code>&lt;body&gt;</code>", "<code>&lt;main&gt;</code>", "<code>&lt;content&gt;</code>", "<code>&lt;html&gt;</code>"],
+                answer: "<code>&lt;body&gt;</code>"
+            },
+            {
+                question: "HTML文書のタイトル、文字コード、外部ファイルの読み込み指定など、ページ自体に関するメタ情報を記述する領域を示すタグはどれですか？",
+                options: ["<code>&lt;head&gt;</code>", "<code>&lt;header&gt;</code>", "<code>&lt;meta&gt;</code>", "<code>&lt;info&gt;</code>"],
+                answer: "<code>&lt;head&gt;</code>"
+            },
+            {
+                question: "順序のないリスト（例：・項目1, ・項目2）を作成する際に、リスト全体を囲むタグはどれですか？",
+                options: ["<code>&lt;ul&gt;</code>", "<code>&lt;ol&gt;</code>", "<code>&lt;li&gt;</code>", "<code>&lt;list&gt;</code>"],
+                answer: "<code>&lt;ul&gt;</code>"
+            },
+            {
+                question: "<code>&lt;ul&gt;</code> や <code>&lt;ol&gt;</code> の中で、個々のリスト項目を表すために使うタグはどれですか？",
+                options: ["<code>&lt;li&gt;</code>", "<code>&lt;item&gt;</code>", "<code>&lt;dt&gt;</code>", "<code>&lt;dd&gt;</code>"],
+                answer: "<code>&lt;li&gt;</code>"
+            },
+            {
+                question: "順序のあるリスト（例：1. 項目1, 2. 項目2）を作成する際に、リスト全体を囲むタグはどれですか？",
+                options: ["<code>&lt;ol&gt;</code>", "<code>&lt;ul&gt;</code>", "<code>&lt;nl&gt;</code>", "<code>&lt;list-order&gt;</code>"],
+                answer: "<code>&lt;ol&gt;</code>"
+            },
+            {
+                question: "HTML文書の冒頭で、その文書がHTML5の仕様に準拠していることを宣言するために記述するものはどれですか？",
+                options: ["<code>&lt;!DOCTYPE html&gt;</code>", "<code>&lt;HTML VERSION=&quot;5.0&quot;&gt;</code>", "<code>&lt;?xml version=&quot;1.0&quot;?&gt;</code>", "<code>&lt;META lang=&quot;html5&quot;&gt;</code>"],
+                answer: "<code>&lt;!DOCTYPE html&gt;</code>"
+            },
+            {
+                question: "HTML文書全体を囲む、最も外側にあるルート要素となるタグはどれですか？",
+                options: ["<code>&lt;html&gt;</code>", "<code>&lt;document&gt;</code>", "<code>&lt;root&gt;</code>", "<code>&lt;body&gt;</code>"],
+                answer: "<code>&lt;html&gt;</code>"
+            },
+            {
+                question: "<code>&lt;h1&gt;</code> から <code>&lt;h6&gt;</code> までの見出しタグの中で、最も重要度が低く、一般的に最も小さく表示されるものはどれですか？",
+                options: ["<code>&lt;h6&gt;</code>", "<code>&lt;h1&gt;</code>", "<code>&lt;h&gt;</code>", "<code>&lt;h0&gt;</code>"],
+                answer: "<code>&lt;h6&gt;</code>"
+            },
+            {
+                question: "リンクをクリックした際に、新しいブラウザタブでページを開くように <code>&lt;a&gt;</code> タグに指定する属性とその値の正しい組み合わせはどれですか？",
+                options: ["<code>target=&quot;_blank&quot;</code>", "<code>open=&quot;new&quot;</code>", "<code>window=&quot;new&quot;</code>", "<code>tab=&quot;next&quot;</code>"],
+                answer: "<code>target=&quot;_blank&quot;</code>"
+            },
+            // CSS基礎 (25問)
+            {
+                question: "HTMLで作成された文書の見た目（色、サイズ、レイアウトなど）を定義し、装飾するための言語は何ですか？",
+                options: ["CSS", "HTML", "JavaScript", "SQL"],
+                answer: "CSS"
+            },
+            {
+                question: "「CSS」は何という言葉の略称ですか？",
+                options: ["Cascading Style Sheets", "Creative Style Sheets", "Computer Style Syntax", "Colorful Style Script"],
+                answer: "Cascading Style Sheets"
+            },
+            {
+                question: "CSSの特徴である「Cascading（カスケーディング）」とは、どのような意味ですか？",
+                options: ["スタイルが優先順位に従って滝のように適用され、重ね掛けされること", "スタイルがランダムに適用されること", "スタイルが一方向にしか適用されないこと", "スタイルが自動的に圧縮されること"],
+                answer: "スタイルが優先順位に従って滝のように適用され、重ね掛けされること"
+            },
+            {
+                question: "CSSの記述において、どのHTML要素にスタイルを適用するかを指定する部分（例：<code>h1</code>）を何と呼びますか？",
+                options: ["セレクタ", "プロパティ", "値", "ルール"],
+                answer: "セレクタ"
+            },
+            {
+                question: "CSSの記述において、どのようなスタイルを適用するかを指定する部分（例：<code>color</code>）を何と呼びますか？",
+                options: ["プロパティ", "セレクタ", "値", "属性"],
+                answer: "プロパティ"
+            },
+            {
+                question: "CSSの記述において、プロパティに設定する具体的な内容（例：<code>blue</code>）を何と呼びますか？",
+                options: ["値", "セレクタ", "プロパティ", "キーワード"],
+                answer: "値"
+            },
+            {
+                question: "<code>h1 { color: blue; }</code> というCSSのコードで、「<code>h1</code>」の部分は何を指しますか？",
+                options: ["セレクタ", "プロパティ", "値", "タグ名"],
+                answer: "セレクタ"
+            },
+            {
+                question: "<code>p { font-size: 16px; }</code> というCSSのコードで、「<code>font-size</code>」の部分は何を指しますか？",
+                options: ["プロパティ", "セレクタ", "値", "単位"],
+                answer: "プロパティ"
+            },
+            {
+                question: "文書内の全ての<code>&lt;p&gt;</code>タグ（段落）にスタイルを適用したい場合、セレクタとして記述すべきものはどれですか？",
+                options: ["<code>p</code>", "<code>.p</code>", "<code>#p</code>", "<code>&lt;p&gt;</code>"],
+                answer: "<code>p</code>"
+            },
+            {
+                question: "テキスト（文字）の色を変更するためのCSSプロパティはどれですか？",
+                options: ["<code>color</code>", "<code>font-color</code>", "<code>text-color</code>", "<code>background-color</code>"],
+                answer: "<code>color</code>"
+            },
+            {
+                question: "要素の背景色を変更するためのCSSプロパティはどれですか？",
+                options: ["<code>background-color</code>", "<code>bgcolor</code>", "<code>color-background</code>", "<code>fill-color</code>"],
+                answer: "<code>background-color</code>"
+            },
+            {
+                question: "テキスト（フォント）の大きさを変更するためのCSSプロパティはどれですか？",
+                options: ["<code>font-size</code>", "<code>text-size</code>", "<code>font-style</code>", "<code>size</code>"],
+                answer: "<code>font-size</code>"
+            },
+            {
+                question: "ブロック要素内のテキストを水平方向に揃える（左揃え、中央揃え、右揃え）ためのCSSプロパティはどれですか？",
+                options: ["<code>text-align</code>", "<code>horizontal-align</code>", "<code>align-content</code>", "<code>position</code>"],
+                answer: "<code>text-align</code>"
+            },
+            {
+                question: "<code>text-align</code> プロパティを使ってテキストを中央に配置する場合、指定する値はどれですか？",
+                options: ["<code>center</code>", "<code>middle</code>", "<code>justify</code>", "<code>mid</code>"],
+                answer: "<code>center</code>"
+            },
+            {
+                question: "外部のCSSファイルをHTML文書に読み込ませるために使用するHTMLタグはどれですか？",
+                options: ["<code>&lt;link&gt;</code>", "<code>&lt;style&gt;</code>", "<code>&lt;css&gt;</code>", "<code>&lt;import&gt;</code>"],
+                answer: "<code>&lt;link&gt;</code>"
+            },
+            {
+                question: "<code>&lt;link&gt;</code> タグで、読み込むファイルがスタイルシートであることをブラウザに伝えるための属性はどれですか？",
+                options: ["<code>rel=&quot;stylesheet&quot;</code>", "<code>type=&quot;css&quot;</code>", "<code>media=&quot;screen&quot;</code>", "<code>style=&quot;external&quot;</code>"],
+                answer: "<code>rel=&quot;stylesheet&quot;</code>"
+            },
+            {
+                question: "<code>&lt;link&gt;</code> タグで、読み込むCSSファイルの場所（パス）を指定するための属性はどれですか？",
+                options: ["<code>href</code>", "<code>src</code>", "<code>path</code>", "<code>url</code>"],
+                answer: "<code>href</code>"
+            },
+            {
+                question: "外部CSSファイルを読み込むための <code>&lt;link&gt;</code> タグは、通常HTML文書のどのセクション内に記述しますか？",
+                options: ["<code>&lt;head&gt;</code> の中", "<code>&lt;body&gt;</code> の最初", "<code>&lt;body&gt;</code> の最後", "<code>&lt;html&gt;</code> の直後"],
+                answer: "<code>&lt;head&gt;</code> の中"
+            },
+            {
+                question: "CSSで色を指定する際に、<code>red</code> や <code>blue</code> のように、あらかじめ定義された名前で指定する方法を何と呼びますか？",
+                options: ["カラーネーム（キーワード値）", "HEXコード", "RGB値", "HSL値"],
+                answer: "カラーネーム（キーワード値）"
+            },
+            {
+                question: "CSSで色を指定する際に、<code>#FFFFFF</code> のように「#」に続く6桁の16進数で指定する方法を何と呼びますか？",
+                options: ["16進数カラーコード (HEX)", "RGB値", "HSL値", "CMYK値"],
+                answer: "16進数カラーコード (HEX)"
+            },
+            {
+                question: "CSSの基本的な書式として正しいものはどれですか？",
+                options: ["<code>セレクタ { プロパティ: 値; }</code>", "<code>セレクタ ( プロパティ = 値 )</code>", "<code>&lt;セレクタ&gt; プロパティ: 値; &lt;/セレクタ&gt;</code>", "<code>プロパティ: 値; @セレクタ</code>"],
+                answer: "<code>セレクタ { プロパティ: 値; }</code>"
+            },
+            {
+                question: "1つのセレクタに対して複数のスタイル（例：色とフォントサイズ）を指定する場合、それぞれの「プロパティ: 値」のペアは何で区切りますか？",
+                options: ["セミコロン (<code>;</code>)", "カンマ (<code>,</code>)", "ピリオド (<code>.</code>)", "スペース"],
+                answer: "セミコロン (<code>;</code>)"
+            },
+            {
+                question: "HTML要素に <code>class=&quot;highlight&quot;</code> という属性が指定されている場合、この要素だけにスタイルを適用するためのCSSセレクタはどれですか？",
+                options: ["<code>.highlight</code>", "<code>#highlight</code>", "<code>highlight</code>", "<code>class(highlight)</code>"],
+                answer: "<code>.highlight</code>"
+            },
+            {
+                question: "HTML要素に <code>id=&quot;header-logo&quot;</code> という属性が指定されている場合、この特定の要素にスタイルを適用するためのCSSセレクタはどれですか？",
+                options: ["<code>#header-logo</code>", "<code>.header-logo</code>", "<code>header-logo</code>", "<code>id(header-logo)</code>"],
+                answer: "<code>#header-logo</code>"
+            },
+            {
+                question: "要素の周りに枠線を設定するための、最も基本的なCSSプロパティはどれですか？",
+                options: ["<code>border</code>", "<code>outline</code>", "<code>box-shadow</code>", "<code>line</code>"],
+                answer: "<code>border</code>"
+            }
+        ];
+
+        // グローバル変数
+        let correctAnswers = 0;
+        let answeredQuestions = 0;
+        const totalQuestions = quizData.length;
+
+        // 配列をシャッフルする関数（Fisher-Yatesアルゴリズム）
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        // スコアを更新する関数
+        function updateScore() {
+            const correctCountElem = document.getElementById('correct-count');
+            const totalCountElem = document.getElementById('total-count');
+            const accuracyElem = document.getElementById('accuracy');
+
+            correctCountElem.textContent = correctAnswers;
+            totalCountElem.textContent = totalQuestions;
+            
+            const accuracy = totalQuestions > 0 ? (correctAnswers / answeredQuestions * 100).toFixed(1) : 0;
+            accuracyElem.textContent = answeredQuestions > 0 ? accuracy : "0.0";
+        }
+
+        // 回答をチェックする関数
+        function checkAnswer(e, correctAnswer) {
+            const selectedButton = e.target.closest('.option'); // `<code>`タグをクリックしてもbuttonが取れるように
+            if (!selectedButton) return;
+
+            const quizItem = selectedButton.closest('.quiz-item');
+            
+            if (quizItem.classList.contains('answered')) {
+                return;
+            }
+            
+            quizItem.classList.add('answered');
+            answeredQuestions++;
+
+            const options = quizItem.querySelectorAll('.option');
+            const selectedAnswer = selectedButton.innerHTML;
+
+            if (selectedAnswer === correctAnswer) {
+                selectedButton.classList.add('correct');
+                correctAnswers++;
+            } else {
+                selectedButton.classList.add('incorrect');
+                options.forEach(option => {
+                    if (option.innerHTML === correctAnswer) {
+                        option.classList.add('correct');
+                    }
+                });
+            }
+            
+            updateScore();
+        }
+
+        // クイズを描画する関数
+        function renderQuiz() {
+            const quizContainer = document.getElementById('quiz-container');
+            
+            shuffleArray(quizData);
+
+            quizData.forEach((quiz, index) => {
+                const quizItemDiv = document.createElement('div');
+                quizItemDiv.className = 'quiz-item';
+
+                const questionNumber = document.createElement('p');
+                questionNumber.className = 'question-number';
+                questionNumber.textContent = `問題 ${index + 1}`;
+                quizItemDiv.appendChild(questionNumber);
+
+                const questionText = document.createElement('h3');
+                questionText.className = 'question-text';
+                questionText.innerHTML = quiz.question; 
+                quizItemDiv.appendChild(questionText);
+                
+                const optionsContainer = document.createElement('div');
+                optionsContainer.className = 'options-container';
+
+                const shuffledOptions = [...quiz.options];
+                shuffleArray(shuffledOptions);
+
+                shuffledOptions.forEach(optionText => {
+                    const optionButton = document.createElement('button');
+                    optionButton.className = 'option';
+                    optionButton.innerHTML = optionText;
+                    optionButton.addEventListener('click', (e) => checkAnswer(e, quiz.answer));
+                    optionsContainer.appendChild(optionButton);
+                });
+                
+                quizItemDiv.appendChild(optionsContainer);
+                quizContainer.appendChild(quizItemDiv);
+            });
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            renderQuiz();
+            updateScore();
+        });
+
+    </script>
+</body>
+</html>
